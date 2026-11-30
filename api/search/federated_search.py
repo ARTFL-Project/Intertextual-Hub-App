@@ -68,15 +68,19 @@ def de_accent(searchwords):
 
 def build_where_likes(start_date, end_date, collectionlimit):
     where_stmt_parts = []
+    where_values = []
     if collectionlimit:
-        where_stmt_parts.append('philo_db = "{0}"'.format(collectionlimit))
+        where_stmt_parts.append("philo_db = ?")
+        where_values.append(collectionlimit)
     if start_date:
         if end_date:
-            where_stmt_parts.append('date BETWEEN "{0}" and "{1}"'.format(start_date, end_date))
+            where_stmt_parts.append("date BETWEEN ? and ?")
+            where_values.extend((start_date, end_date))
         else:
-            where_stmt_parts.append('date LIKE "{0}%"'.format(start_date))
+            where_stmt_parts.append("date LIKE ?")
+            where_values.append(f"{start_date}%")
 
-    return where_stmt_parts
+    return where_stmt_parts, where_values
 
 
 def build_match(searchwords, author, title, head, period):
@@ -107,7 +111,8 @@ def build_match(searchwords, author, title, head, period):
 
 def retrieve_section_names(cursor, filename, philo_db):
     cursor.execute(
-        f"""SELECT distinct head, philo_id, div_date FROM intertextual_hub_federated_standard WHERE intertextual_hub_federated_standard MATCH '(filename:"{filename}") AND (philo_db:"{philo_db}")'"""
+        "SELECT distinct head, philo_id, div_date FROM intertextual_hub_federated_standard WHERE intertextual_hub_federated_standard MATCH ?",
+        (f'(filename:"{filename}") AND (philo_db:"{philo_db}")',),
     )
     results = [
         {"head": row["head"], "philo_id": row["philo_id"], "div_date": row["div_date"], "philo_db": philo_db}
@@ -134,28 +139,22 @@ def word_search(searchwords, author, title, head, start_date, end_date, collecti
         select_vals = "filename, author, title, date, philo_id, head, div_date, philo_db, bm25({0})".format(table_name)
         searchwords = de_accent(searchwords)
         query_stmt = ""
-        order_by = " order by bm25({0}) limit {1}".format(table_name, limit)
+        order_by = " order by bm25({0}) limit ?".format(table_name)
         if opbind:
             searchwords = searchwords.replace(" ", " OR ")
         match_stmt_list = build_match(searchwords, author, title, head, periods)
         match_stmt = " AND ".join(match_stmt_list)
-        where_like_list = build_where_likes(start_date, end_date, collections)
+        where_like_list, where_values = build_where_likes(start_date, end_date, collections)
         where_likes = " AND ".join(where_like_list)
         select_stmt = "SELECT {0} FROM {1} WHERE {1} MATCH ".format(select_vals, table_name)
         if where_likes:
-            query_stmt = select_stmt + "'" + match_stmt + "' AND " + where_likes + order_by
-            fullcount_query = (
-                f"SELECT COUNT(*) FROM {table_name} WHERE {table_name} MATCH "
-                + "'"
-                + match_stmt
-                + "' AND "
-                + where_likes
-            )
+            query_stmt = select_stmt + "? AND " + where_likes + order_by
+            fullcount_query = f"SELECT COUNT(*) FROM {table_name} WHERE {table_name} MATCH ? AND " + where_likes
         else:
-            query_stmt = select_stmt + "'" + match_stmt + "' " + order_by
-            fullcount_query = f"SELECT COUNT(*) FROM {table_name} WHERE {table_name} MATCH " + "'" + match_stmt + "' "
+            query_stmt = select_stmt + "? " + order_by
+            fullcount_query = f"SELECT COUNT(*) FROM {table_name} WHERE {table_name} MATCH ? "
 
-        cursor.execute(query_stmt,)
+        cursor.execute(query_stmt, [match_stmt, *where_values, limit])
         results_list = []
         count = 0
         for row in cursor:
@@ -174,7 +173,7 @@ def word_search(searchwords, author, title, head, start_date, end_date, collecti
                 "score": score,
             }
             results_list.append(results_json)
-        cursor.execute(fullcount_query,)
+        cursor.execute(fullcount_query, [match_stmt, *where_values])
         doc_count = cursor.fetchone()
     return results_list, doc_count[0]
 
@@ -183,17 +182,18 @@ def metadata_search(author, title, head, start_date, end_date, collections, peri
     select_vals = "filename, author, title, date, philo_id, philo_db"
     match_stmt_list = build_match("", author, title, head, periods)
     match_stmt = " AND ".join(match_stmt_list)
-    where_like_list = build_where_likes(start_date, end_date, collections)
+    where_like_list, where_values = build_where_likes(start_date, end_date, collections)
     where_likes = " AND ".join(where_like_list)
     if match_stmt:
         select_stmt = f"SELECT {select_vals} FROM intertextual_hub_federated_standard WHERE intertextual_hub_federated_standard MATCH "
-        query_stmt = select_stmt + "'" + match_stmt + "'"
+        query_stmt = select_stmt + "?"
         if where_likes:
             query_stmt += " AND " + where_likes
     else:
         select_stmt = f"SELECT {select_vals} FROM intertextual_hub_federated_standard WHERE "
         query_stmt = select_stmt + where_likes
-    query_stmt += f" GROUP BY author, title, filename ORDER BY date, filename LIMIT {limit}"
+    query_stmt += " GROUP BY author, title, filename ORDER BY date, filename LIMIT ?"
+    params = ([match_stmt] if match_stmt else []) + where_values + [limit]
     print(query_stmt)
 
     with sqlite3.connect(DB_FILE) as conn:
@@ -204,7 +204,7 @@ def metadata_search(author, title, head, start_date, end_date, collections, peri
             secondary_conn.text_factory = str
             secondary_conn.row_factory = sqlite3.Row
             secondary_cursor = secondary_conn.cursor()
-            cursor.execute(query_stmt,)
+            cursor.execute(query_stmt, params)
             results_list = []
             count = 0
             for row in cursor:

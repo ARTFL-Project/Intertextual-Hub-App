@@ -68,6 +68,22 @@ RUN git clone --quiet https://github.com/ARTFL-Project/TopoLogic.git /topologic-
  && cp -a /topologic-src/web-app /topologic-webapp \
  && rm -rf /topologic-src
 
+# The second change to pinned source, a SQL injection fix: get_all_field_values and
+# get_field_distribution pass the request's `field` to DB.py, which puts it into the SQL as a
+# column name. Both now answer 400 unless it is one of the model's own metadata fields
+# (model_config.ini, [DATA] metadata). The greps fail the build if upstream ever moves.
+RUN cd /topologic-api \
+ && grep -qx 'from fastapi import FastAPI' topologic_explorer.py \
+ && test "$(grep -cx ' *field_values = db.get_all_metadata_values(field, frequency_filter=filter)' topologic_explorer.py)" = 1 \
+ && test "$(grep -cx ' *topic_distribution = db.get_topic_distribution_by_metadata(field, value)' topologic_explorer.py)" = 1 \
+ && sed -i \
+      -e 's/^from fastapi import FastAPI$/from fastapi import FastAPI, HTTPException/' \
+      -e 's/^\( *\)\(field_values = db.get_all_metadata_values(field, frequency_filter=filter)\)$/\1if field not in config["metadata_fields"]:\n\1    raise HTTPException(status_code=400, detail="Unknown field")\n\1\2/' \
+      -e 's/^\( *\)\(topic_distribution = db.get_topic_distribution_by_metadata(field, value)\)$/\1if field not in config["metadata_fields"]:\n\1    raise HTTPException(status_code=400, detail="Unknown field")\n\1\2/' \
+      topologic_explorer.py \
+ && grep -qx 'from fastapi import FastAPI, HTTPException' topologic_explorer.py \
+ && test "$(grep -c 'if field not in config\["metadata_fields"\]:' topologic_explorer.py)" = 2
+
 # ---------------------------------------------------------------------------------------
 # 1. PhiloLogic's C core.
 #    2004-vintage C. GCC 14 made implicit function declarations an error rather than a

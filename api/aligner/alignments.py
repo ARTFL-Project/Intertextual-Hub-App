@@ -163,8 +163,8 @@ def search_alignments(**query_params):
         offset = query_params["start"]
         del query_params["start"]
         sql_fields, sql_values = query_builder(query_params)
-        query = f"SELECT {', '.join(FIELD_TYPES.keys())} FROM {ALIGNMENTS_TABLE} WHERE {sql_fields} OFFSET {offset} LIMIT 50"
-        cursor.execute(query, sql_values)
+        query = f"SELECT {', '.join(FIELD_TYPES.keys())} FROM {ALIGNMENTS_TABLE} WHERE {sql_fields} OFFSET %s LIMIT 50"
+        cursor.execute(query, sql_values + [int(offset)])
         results = []
         for row in cursor:
             metadata = {field: row[field] for field in FIELD_TYPES if field != "passages"}

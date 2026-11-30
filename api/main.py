@@ -1,7 +1,7 @@
 from typing import Dict, List, Optional
 
 import requests
-from fastapi import FastAPI, Request, Response, Depends, HTTPException
+from fastapi import FastAPI, Request, Response, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
@@ -108,6 +108,8 @@ def get_text(
             "object_type": text_object_type,
         }
     elif intertextual is True:
+        if direction not in ("source", "target"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="direction must be source or target")
         passage_data, metadata_list, doc_metadata, docs_cited = aligner.get_passage_by_philo_id(
             text_object_id, philo_db, direction=direction
         )
@@ -173,8 +175,8 @@ def get_text(
 
 
 @app.get("/search_alignments")
-def search_alignments(request: Request):
-    results = aligner.search_alignments(**request.query_params)
+def search_alignments(request: Request, start: int = Query(ge=0)):
+    results = aligner.search_alignments(**{**request.query_params, "start": start})
     return results
 
 
@@ -210,9 +212,12 @@ def check_for_alignments(philo_db: str, philo_id: str):
 
 @app.get("/search_texts")
 def search_texts(request: Request):
-    author, title, head, start_date, end_date, collections, periods, opbind, stemmed, limit = search.query_parser(
-        request.query_params
-    )
+    try:
+        author, title, head, start_date, end_date, collections, periods, opbind, stemmed, limit = search.query_parser(
+            request.query_params
+        )
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="limit must be an integer")
     if "words" in request.query_params:
         searchwords = request.query_params["words"]
         results, doc_count = search.word_search(
