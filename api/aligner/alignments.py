@@ -382,6 +382,8 @@ def get_passage_byte_offsets(pairid: str, direction: Optional[str]):
         cursor = conn.cursor()
         cursor.execute(f"SELECT {', '.join(FIELD_TYPES.keys())} FROM {ALIGNMENTS_TABLE} WHERE pairid=%s", (pairid,))
         results = cursor.fetchone()
+        if results is None:
+            return None
         passages = results[-1]
         offsets = [
             {"start_byte": int(passage[f"{direction}_start_byte"]), "end_byte": int(passage[f"{direction}_end_byte"]),}

@@ -1,430 +1,284 @@
 <template>
-    <div class="my-4">
-        <div v-if="loading" class="text-center" style="position: absolute; left: 0; top: 200px; right: 0; z-index: 10">
-            <b-spinner label="Loading..." style="width: 5rem; height: 5rem; color: rgba(143, 57, 49, 0.8)"></b-spinner>
-        </div>
-        <b-tabs justified content-class="mt-3" v-model="tabIndex">
-            <b-tab active>
-                <template v-slot:title>
-                    Distribution of
-                    <b>{{ word }}</b> in the corpus
-                </template>
-                <div v-if="notFound" class="p-4">
-                    <b>{{ word }}</b> not in vocabulary used for modeling. Try the following similar words:<br />
-                    <span v-for="similarWord in similarWords" :key="similarWord"
-                        ><word-link :target="`simword-${similarWord}`" :word="similarWord"></word-link><br />
-                    </span>
+    <div class="my-4 position-relative">
+        <h1 class="visually-hidden">Word usage: <span lang="fr">{{ word }}</span></h1>
+        <div v-if="loading" class="text-center loading-overlay word-loading"><ProgressSpinner lg /></div>
+        <TabSet :tabs="tabs" v-model="tabIndex" label="Word usage views" justified panel-class="mt-3">
+            <template #title-distribution>Distribution of&nbsp;<b lang="fr">{{ word }}</b>&nbsp;in the corpus</template>
+            <template #title-evolution>Evolution of words associated with&nbsp;<b lang="fr">{{ word }}</b>&nbsp;over time</template>
+            <template #distribution>
+                <div v-if="notFound" class="p-4" role="status">
+                    <b lang="fr">{{ word }}</b> not in vocabulary used for modeling. Try the following similar words:<br />
+                    <span v-for="similarWord in similarWords" :key="similarWord"><WordLink :word="similarWord" /><br /></span>
                 </div>
                 <div class="row mt-4 p-2" v-if="!notFound">
-                    <div class="col-7">
-                        <b-row>
-                            <b-col cols="12">
-                                <b-card no-body class="shadow-sm">
-                                    <template v-slot:header>
-                                        <span class="mb-0">
-                                            5 most important topics for
-                                            <b>{{ word }}</b>
-                                        </span>
-                                    </template>
-                                    <b-table hover :items="topicDistribution" :fields="fields" @row-clicked="goToTopic">
-                                        <template slot="[name]" slot-scope="data">
-                                            <span class="frequency-parent">Topic {{ data.value }}</span>
-                                        </template>
-                                        <template slot="[description]" slot-scope="data">
-                                            <span class="frequency-parent">{{ data.value }}</span>
-                                        </template>
-                                        <template slot="[frequency]" slot-scope="data">
-                                            <span class="frequency-value pl-2">{{ data.value }}%</span>
-                                        </template>
-                                    </b-table>
-                                </b-card>
-                            </b-col>
-                        </b-row>
-                        <b-row class="mt-4">
-                            <b-col cols="6">
-                                <b-card
-                                    no-body
-                                    :header="`${simWordsByTopics.length} most associated words by topic distribution`"
-                                >
-                                    <b-list-group flush>
-                                        <b-list-group-item
-                                            v-for="word in simWordsByTopics"
-                                            :key="word.word"
-                                            class="list-group-item word-sim"
-                                        >
-                                            <word-link :target="`${word.word}-topics`" :word="word.word"></word-link>
-                                            <b-badge variant="secondary" pill class="float-right">
-                                                {{ word.weight.toFixed(4) }}
-                                            </b-badge>
-                                        </b-list-group-item>
-                                    </b-list-group>
-                                </b-card>
-                            </b-col>
-                            <b-col cols="6">
-                                <b-card
-                                    no-body
-                                    :header="`${simWordsByCooc.length} most associated words by document co-occurrence`"
-                                >
-                                    <b-list-group flush>
-                                        <b-list-group-item
-                                            v-for="word in simWordsByCooc"
-                                            :key="word.word"
-                                            class="list-group-item word-sim"
-                                        >
-                                            <word-link :target="`${word.word}-docs`" :word="word.word"></word-link>
-                                            <b-badge variant="secondary" pill class="float-right">
-                                                {{ word.weight.toFixed(4) }}
-                                            </b-badge>
-                                        </b-list-group-item>
-                                    </b-list-group>
-                                </b-card>
-                            </b-col>
-                        </b-row>
-                    </div>
-                    <div class="col-5">
-                        <b-card no-body class="shadow-sm" :header="`Top ${documents.length} documents by relevance`">
-                            <b-list-group flush>
-                                <b-list-group-item
-                                    v-for="doc in documents"
-                                    :key="doc.doc_id"
-                                    class="list-group-item"
-                                    style="border-radius: 0px; border-width: 1px 0px; font-size: 90%"
-                                >
-                                    <citations
-                                        :docPair="doc.metadata"
-                                        :philo-db="`${doc.metadata.philo_db}`"
-                                    ></citations>
-                                    <b-badge variant="secondary" pill class="float-right">{{
-                                        doc.score.toFixed(2)
-                                    }}</b-badge>
-                                </b-list-group-item>
-                            </b-list-group>
-                        </b-card>
-                    </div>
-                </div>
-            </b-tab>
-            <b-tab>
-                <template v-slot:title>
-                    Evolution of words associated with
-                    <b>{{ word }}</b> over time
-                </template>
-                <b-row class="mt-4" no-gutters align-h="center" v-if="wordMovers && !singlePeriod">
-                    <b-col cols="2" offset-md="4" align-self="center">
-                        <h4 class="pl-3">Overall evolution:</h4>
-                    </b-col>
-                    <b-col cols="6">
-                        <h5>
-                            <b>&nearr;&nbsp;</b>
-                            <word-link
-                                :target="`${wordMovers.max_up}-overall`"
-                                :word="wordMovers.max_up"
-                                :extraLink="{
-                                    link: `/search?words=${word}%20OR%20${wordMovers.max_up}`,
-                                    text: `Find most relevant documents for <b>${word}</b> and <b>${wordMovers.max_up}</b>`,
-                                }"
-                            ></word-link
-                            >&nbsp;moved up the most
-                        </h5>
-                        <h5>
-                            <b>&searr;&nbsp;</b>
-                            <word-link
-                                :target="`${wordMovers.max_down}-overall`"
-                                :word="wordMovers.max_down"
-                                :extraLink="{
-                                    link: `/search?words=${word}%20OR%20${wordMovers.max_down}`,
-                                    text: `Find most relevant documents for <b>${word}</b> and <b>${wordMovers.max_down}</b>`,
-                                }"
-                            ></word-link
-                            >&nbsp;moved down the most
-                        </h5>
-                    </b-col>
-                </b-row>
-                <div class="mt-4" v-else>
-                    The term
-                    <b>{{ word }}</b>
-                    only occurs in {{ singlePeriod }}
-                </div>
-                <div class="mt-4" v-if="periodPairs">
-                    <b-row v-for="periodPair in periodPairs" :key="`${periodPair.start.period}-${word}`">
-                        <b-col cols="5">
-                            <b-card class="mb-3 shadow-sm" no-body>
-                                <template v-slot:header>
-                                    <h5 class="mb-0 text-center">
-                                        {{ periodPair.start.period }}-{{ parseInt(periodPair.start.period) + 24 }}
-                                    </h5>
-                                </template>
-                                <div class="card-text word-cloud">
-                                    <div class="p-2">
-                                        <span v-for="weightedWord in periodPair.start.words" :key="weightedWord.word">
-                                            &nbsp;
-                                            <word-link
-                                                :target="`${weightedWord.word}-${periodPair.start.period}-start`"
-                                                :word="weightedWord.word"
-                                                :extraLink="{
-                                                    link: makeCoocLink(word, weightedWord, periodPair),
-                                                    text: `Find most relevant documents for <b>${word}</b> and <b>${
-                                                        weightedWord.word
-                                                    }</b> between <b>${periodPair.start.period}</b> and <b>${
-                                                        parseInt(periodPair.start.period) + 24
-                                                    }</b>`,
-                                                }"
-                                                :style="`font-size: ${1 + weightedWord.size}rem; color: ${
-                                                    weightedWord.color
-                                                } !important; padding: 0 .5rem`"
-                                            ></word-link
-                                            >&nbsp;
-                                        </span>
-                                    </div>
-                                </div>
-                            </b-card>
-                        </b-col>
-                        <b-col cols="2" align-self="center">
-                            <div>
-                                <span style="font-size: 1.25rem">
-                                    <b>&nearr;&nbsp;</b>
-                                    <word-link
-                                        :target="`${periodPair.movers.max_up}-${periodPair.start.period}-movers`"
-                                        :word="periodPair.movers.max_up"
-                                        :extraLink="{
-                                            link: `/search?words=${word}%20OR%20${periodPair.movers.max_up}`,
-                                            text: `Find most relevant documents for <b>${word}</b> and <b>${periodPair.movers.max_up}</b>`,
-                                        }"
-                                    ></word-link>
-                                </span>
-                                <br />
-                                <span style="font-size: 1.25rem">
-                                    <b>&searr;&nbsp;</b>
-                                    <word-link
-                                        :target="`${periodPair.movers.max_down}-${periodPair.start.period}-movers`"
-                                        :word="periodPair.movers.max_down"
-                                        :extraLink="{
-                                            link: `/search?words=${word}%20OR%20${periodPair.movers.max_down}`,
-                                            text: `Find most relevant documents for <b>${word}</b> and <b>${periodPair.movers.max_down}</b>`,
-                                        }"
-                                    ></word-link>
-                                </span>
+                    <div class="col-12 col-lg-7">
+                        <section class="card shadow-sm" aria-labelledby="word-topics">
+                            <h2 class="card-header h6" id="word-topics">
+                                <span class="mb-0">5 most important topics for <b lang="fr">{{ word }}</b></span>
+                            </h2>
+                            <SortableTable
+                                :columns="topicColumns"
+                                :rows="topicDistribution"
+                                :row-link="(row) => `/topic/${row.name}`"
+                                :caption="`The five topics in which ${word} weighs most`"
+                            >
+                                <template #cell-name="{ value }"><span class="text-nowrap">Topic {{ value }}</span></template>
+                                <template #cell-description="{ value }"><span lang="fr">{{ value }}</span></template>
+                                <template #cell-frequency="{ value }"><span class="frequency-value ps-2">{{ value }}</span></template>
+                            </SortableTable>
+                        </section>
+                        <div class="row mt-4">
+                            <div class="col-12 col-md-6 mb-4">
+                                <section class="card" aria-labelledby="words-by-topic">
+                                    <h2 class="card-header h6" id="words-by-topic">
+                                        {{ simWordsByTopics.length }} most associated words by topic distribution
+                                    </h2>
+                                    <ul class="list-group list-group-flush">
+                                        <li v-for="item in simWordsByTopics" :key="item.word" class="list-group-item word-sim">
+                                            <WordLink :word="item.word" />
+                                            <span class="badge rounded-pill text-bg-secondary float-end">{{ item.weight.toFixed(4) }}</span>
+                                        </li>
+                                    </ul>
+                                </section>
                             </div>
-                        </b-col>
-                        <b-col cols="5">
-                            <b-card class="mb-3 shadow-sm" no-body>
-                                <template v-slot:header>
-                                    <h5 class="mb-0 text-center">
-                                        {{ periodPair.end.period }}-{{ parseInt(periodPair.end.period) + 24 }}
-                                    </h5>
-                                </template>
+                            <div class="col-12 col-md-6 mb-4">
+                                <section class="card" aria-labelledby="words-by-cooc">
+                                    <h2 class="card-header h6" id="words-by-cooc">
+                                        {{ simWordsByCooc.length }} most associated words by document co-occurrence
+                                    </h2>
+                                    <ul class="list-group list-group-flush">
+                                        <li v-for="item in simWordsByCooc" :key="item.word" class="list-group-item word-sim">
+                                            <WordLink :word="item.word" />
+                                            <span class="badge rounded-pill text-bg-secondary float-end">{{ item.weight.toFixed(4) }}</span>
+                                        </li>
+                                    </ul>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-5">
+                        <section class="card shadow-sm" aria-labelledby="word-documents">
+                            <h2 class="card-header h6" id="word-documents">Top {{ documents.length }} documents by relevance</h2>
+                            <ul class="list-group list-group-flush">
+                                <li v-for="doc in documents" :key="doc.doc_id" class="list-group-item word-doc">
+                                    <Citations :doc-pair="doc.metadata" :philo-db="doc.metadata.philo_db" />
+                                    <span class="badge rounded-pill text-bg-secondary float-end">{{ doc.score.toFixed(2) }}</span>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </template>
+            <template #evolution>
+                <div class="row mt-4 g-0 justify-content-center align-items-center" v-if="wordMovers && !singlePeriod">
+                    <div class="col-12 col-md-4 col-lg-2 offset-lg-4">
+                        <h2 class="h4 ps-3">Overall evolution:</h2>
+                    </div>
+                    <div class="col-12 col-md-8 col-lg-6">
+                        <p class="h5">
+                            <b aria-hidden="true">&nearr;&nbsp;</b>
+                            <WordLink :word="wordMovers.max_up" :extra-link="pairSearch(wordMovers.max_up)" />&nbsp;moved up the most
+                        </p>
+                        <p class="h5">
+                            <b aria-hidden="true">&searr;&nbsp;</b>
+                            <WordLink :word="wordMovers.max_down" :extra-link="pairSearch(wordMovers.max_down)" />&nbsp;moved down the most
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-4" v-else>The term <b lang="fr">{{ word }}</b> only occurs in {{ singlePeriod }}</div>
+                <div class="mt-4" v-if="periodPairs">
+                    <div class="row" v-for="periodPair in periodPairs" :key="`${periodPair.start.period}-${word}`">
+                        <div class="col-12 col-md-5">
+                            <section class="card mb-3 shadow-sm">
+                                <h3 class="card-header h5 mb-0 text-center">
+                                    {{ periodPair.start.period }}-{{ parseInt(periodPair.start.period) + 24 }}
+                                </h3>
                                 <div class="card-text word-cloud">
                                     <div class="p-2">
-                                        <span v-for="weightedWord in periodPair.end.words" :key="weightedWord.word">
-                                            <word-link
-                                                :target="`${weightedWord.word}-${periodPair.end.period}-end`"
-                                                :word="weightedWord.word"
-                                                :style="`font-size: ${1 + weightedWord.size}rem; color: ${
-                                                    weightedWord.color
-                                                } !important; padding: 0 .5rem`"
-                                                :extraLink="{
-                                                    link: `/search?words=${word}%20OR%20${weightedWord.word}&date=${
-                                                        periodPair.end.period
-                                                    }<%3D>${parseInt(periodPair.end.period) + 24}`,
-                                                    text: `Find most relevant documents for <b>${word}</b> and <b>${
-                                                        weightedWord.word
-                                                    }</b> between <b>${periodPair.end.period}</b> and <b>${
-                                                        parseInt(periodPair.end.period) + 24
-                                                    }</b>`,
-                                                }"
-                                            ></word-link>
+                                        <span v-for="weighted in periodPair.start.words" :key="weighted.word">
+                                            &nbsp;<WordLink
+                                                :word="weighted.word"
+                                                :weight="weighted.size"
+                                                :extra-link="periodSearch(weighted.word, periodPair.start.period)"
+                                                class="cloud-word"
+                                                :style="cloudStyle(weighted)"
+                                            />&nbsp;
                                         </span>
                                     </div>
                                 </div>
-                            </b-card>
-                        </b-col>
-                    </b-row>
+                            </section>
+                        </div>
+                        <div class="col-12 col-md-2 align-self-center movers">
+                            <span class="mover">
+                                <b aria-hidden="true">&nearr;&nbsp;</b>
+                                <span class="visually-hidden">Moved up the most: </span>
+                                <WordLink :word="periodPair.movers.max_up" :extra-link="pairSearch(periodPair.movers.max_up)" />
+                            </span>
+                            <br />
+                            <span class="mover">
+                                <b aria-hidden="true">&searr;&nbsp;</b>
+                                <span class="visually-hidden">Moved down the most: </span>
+                                <WordLink :word="periodPair.movers.max_down" :extra-link="pairSearch(periodPair.movers.max_down)" />
+                            </span>
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <section class="card mb-3 shadow-sm">
+                                <h3 class="card-header h5 mb-0 text-center">
+                                    {{ periodPair.end.period }}-{{ parseInt(periodPair.end.period) + 24 }}
+                                </h3>
+                                <div class="card-text word-cloud">
+                                    <div class="p-2">
+                                        <span v-for="weighted in periodPair.end.words" :key="weighted.word">
+                                            <WordLink
+                                                :word="weighted.word"
+                                                :weight="weighted.size"
+                                                :extra-link="periodSearch(weighted.word, periodPair.end.period)"
+                                                class="cloud-word"
+                                                :style="cloudStyle(weighted)"
+                                            />
+                                        </span>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
                 </div>
-            </b-tab>
-        </b-tabs>
+            </template>
+        </TabSet>
     </div>
 </template>
-<script>
-import Citations from "./Citations";
-import WordLink from "./WordLink";
-const unidecode = require("unidecode");
 
-export default {
-    name: "Word",
-    components: { Citations, WordLink },
-    data() {
-        return {
-            localTopics: this.$topicModelData.topics_words,
-            notFound: false,
-            documents: [],
-            topicDistribution: [],
-            simWordsByTopics: [],
-            simWordsByCooc: [],
-            singlePeriod: null,
-            wordMovers: null,
-            fields: [
-                { key: "name", label: "Topic", sortable: false },
-                { key: "description", label: "Top 10 tokens", sortable: false },
-                {
-                    key: "frequency",
-                    label: "Word weight in topic",
-                    sortable: false,
-                },
-            ],
-            periodPairs: [],
-            similarWords: [],
-            tabIndex: 0,
-            loading: false,
-        };
-    },
-    computed: {
-        word: function () {
-            return unidecode(this.$route.params.word);
-        },
-    },
-    mounted() {
-        this.fetchData();
-    },
-    watch: {
-        // call again the method if the route changes
-        $route: "loadNewData",
-    },
-    methods: {
-        fetchData() {
-            this.loading = true;
-            this.$http
-                .get(
-                    `${this.$appConfig.topologic.api}/get_word_data/${this.$appConfig.topologic.dbname}/${unidecode(
-                        this.$route.params.word
-                    )}`
-                )
-                .then((response) => {
-                    this.loading = false;
-                    if (response.data.documents.length > 0) {
-                        this.documents = response.data.documents.slice(0, 10);
-                        this.topicDistribution = this.build_topic_distribution(response.data.topic_distribution);
-                        this.simWordsByTopics = response.data.similar_words_by_topic;
-                        this.simWordsByCooc = response.data.similar_words_by_cooc;
-                        this.notFound = false;
-                    } else {
-                        this.notFound = true;
-                        this.tabIndex = 0;
-                        this.$http
-                            .get(
-                                `${this.$appConfig.apiServer}/intertextual-hub-api/get_similar_words/${this.$route.params.word}`
-                            )
-                            .then((response) => {
-                                this.similarWords = response.data;
-                            });
-                    }
-                })
-                .catch((error) => {
-                    console.log(error);
-                    this.notFound = true;
-                });
-            this.$http
-                .get(`${this.$appConfig.apiServer}/intertextual-hub-api/get_word_vectors/${this.$route.params.word}`)
-                .then((response) => {
-                    this.wordMovers = response.data.overall_movers;
-                    let periods = Object.keys(response.data.evolution);
-                    for (let i = 0; i < periods.length - 1; i += 1) {
-                        this.periodPairs.push({
-                            start: {
-                                period: periods[i],
-                                words: response.data.evolution[periods[i]],
-                            },
-                            end: {
-                                period: periods[i + 1],
-                                words: response.data.evolution[periods[i + 1]],
-                            },
-                            movers: response.data.movers[i],
-                        });
-                    }
-                    if (this.periodPairs.length === 0) {
-                        this.singlePeriod = `${periods[0]}-${parseInt(periods[0]) + 25}`;
-                    }
-                })
-                .catch((error) => {
-                    console.log(error);
-                });
-        },
-        build_topic_distribution(topicDistribution) {
-            let joinedDistribution = [];
-            for (let i = 0; i < this.localTopics.length; i += 1) {
-                joinedDistribution.push({
-                    name: i,
-                    frequency: topicDistribution.data[i].toFixed(3),
-                    description: this.localTopics[i].description,
+<script setup>
+import unidecode from "unidecode";
+import { computed, inject, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { hubApi, http, model, topologicApi } from "@/api.js";
+import { usePageTitle } from "@/composables/usePageTitle.js";
+import { hideForms } from "@/state.js";
+import { cloudColor } from "@/words.js";
+import Citations from "./Citations.vue";
+import ProgressSpinner from "./ProgressSpinner.vue";
+import SortableTable from "./SortableTable.vue";
+import TabSet from "./TabSet.vue";
+import WordLink from "./WordLink.vue";
+
+const route = useRoute();
+const topics = inject("modelData").topics_words;
+
+const tabs = [
+    { id: "distribution", title: "Distribution in the corpus" },
+    { id: "evolution", title: "Evolution over time" },
+];
+const topicColumns = [
+    { key: "name", label: "Topic" },
+    { key: "description", label: "Top 10 tokens" },
+    { key: "frequency", label: "Word weight in topic" },
+];
+
+const tabIndex = ref(0);
+const loading = ref(false);
+const notFound = ref(false);
+const documents = ref([]);
+const topicDistribution = ref([]);
+const simWordsByTopics = ref([]);
+const simWordsByCooc = ref([]);
+const similarWords = ref([]);
+const singlePeriod = ref(null);
+const wordMovers = ref(null);
+const periodPairs = ref([]);
+
+const word = computed(() => unidecode(route.params.word || ""));
+usePageTitle(() => [word.value, "Word usage"]);
+
+const bold = (text) => ({ text, bold: true });
+
+function pairSearch(other) {
+    return {
+        link: `/search?words=${word.value}%20OR%20${other}`,
+        text: [{ text: "Find most relevant documents for " }, bold(word.value), { text: " and " }, bold(other)],
+    };
+}
+
+function periodSearch(other, period) {
+    const start = parseInt(period);
+    return {
+        link: `/search?words=${word.value}%20OR%20${other}&date=${period}<%3D>${start + 24}`,
+        text: [
+            { text: "Find most relevant documents for " }, bold(word.value), { text: " and " }, bold(other),
+            { text: " between " }, bold(String(period)), { text: " and " }, bold(String(start + 24)),
+        ],
+    };
+}
+
+function cloudStyle(weighted) {
+    return { fontSize: `${1 + weighted.size}rem`, color: cloudColor(weighted.color), padding: "0 .5rem" };
+}
+
+function topicDistributionOf(distribution) {
+    return topics
+        .map((topic, i) => ({ name: i, frequency: distribution.data[i].toFixed(3), description: topic.description }))
+        .sort((a, b) => b.frequency - a.frequency)
+        .slice(0, 5);
+}
+
+let request = 0;
+function fetchData() {
+    const current = ++request;
+    hideForms();
+    loading.value = true;
+    const routeWord = route.params.word;
+    http.get(topologicApi(`get_word_data/${model}/${unidecode(routeWord)}`))
+        .then(({ data }) => {
+            if (current != request) return;
+            if (data.documents.length > 0) {
+                documents.value = data.documents.slice(0, 10);
+                topicDistribution.value = topicDistributionOf(data.topic_distribution);
+                simWordsByTopics.value = data.similar_words_by_topic;
+                simWordsByCooc.value = data.similar_words_by_cooc;
+                notFound.value = false;
+            } else {
+                notFound.value = true;
+                tabIndex.value = 0;
+                http.get(hubApi(`get_similar_words/${routeWord}`)).then((response) => {
+                    if (current == request) similarWords.value = response.data;
                 });
             }
-            joinedDistribution.sort(function (a, b) {
-                return b.frequency - a.frequency;
-            });
-            return joinedDistribution.slice(0, 5);
-        },
-        loadNewData() {
-            // this.word = this.$route.params.word;
-            this.wordMovers = [];
-            this.periodPairs = [];
-            console.log(this.word);
-            this.fetchData();
-        },
-        goToTopic(topic) {
-            this.$router.push(`/topic/${topic.name}`);
-        },
-        makeCoocLink(word, weightedWord, periodPair) {
-            return `/search?words=${word}%20OR%20${weightedWord.word}&date=${periodPair.start.period}<%3D>${
-                parseInt(periodPair.start.period) + 24
-            }`;
-        },
+        })
+        .catch(() => {
+            if (current == request) notFound.value = true;
+        })
+        .finally(() => {
+            if (current == request) loading.value = false;
+        });
+    http.get(hubApi(`get_word_vectors/${routeWord}`))
+        .then(({ data }) => {
+            if (current != request) return;
+            wordMovers.value = data.overall_movers;
+            const periods = Object.keys(data.evolution);
+            const pairs = [];
+            for (let i = 0; i < periods.length - 1; i += 1) {
+                pairs.push({
+                    start: { period: periods[i], words: data.evolution[periods[i]] },
+                    end: { period: periods[i + 1], words: data.evolution[periods[i + 1]] },
+                    movers: data.movers[i],
+                });
+            }
+            periodPairs.value = pairs;
+            if (pairs.length === 0) singlePeriod.value = `${periods[0]}-${parseInt(periods[0]) + 25}`;
+        })
+        .catch(() => {});
+}
+
+watch(
+    () => route.params.word,
+    (value, old) => {
+        if (value === undefined || route.name != "wordUse") return;
+        if (old !== undefined) {
+            wordMovers.value = [];
+            periodPairs.value = [];
+        }
+        fetchData();
     },
-};
+    { immediate: true }
+);
 </script>
-
-<style scoped>
-.word-cloud {
-    display: flex;
-    height: 100%;
-    text-align: center;
-}
-.word-cloud a {
-    display: inline-block;
-    padding: 5px;
-    cursor: pointer;
-}
-.word-sim {
-    border-radius: 0px;
-    border-width: 1px 0px;
-    font-size: 90%;
-}
-/* ::v-deep .nav-tabs {
-    border-bottom-width: 0;
-}
-::v-deep .nav-link {
-    background-color: rgba(230, 230, 230, 0.6) !important;
-    border-bottom: 1px solid #dee2e6;
-    color: rgba(0, 0, 0, 0.6) !important;
-    transition: all 250ms;
-}
-
-::v-deep .nav-link.active {
-    background-color: rgba(230, 230, 230, 0.2) !important;
-    border-bottom-color: transparent !important;
-    color: rgb(0, 0, 0) !important;
-} */
-::v-deep .nav-tabs {
-    border-bottom-width: 0;
-}
-::v-deep .nav-link {
-    background-color: rgba(143, 57, 49, 0.8);
-    border-color: rgba(143, 57, 49, 0.8);
-    border-bottom: 1px solid #dee2e6;
-    color: #fff;
-    transition: all 250ms;
-}
-
-::v-deep .nav-link.active {
-    color: rgb(143, 57, 49);
-    border-bottom-color: transparent !important;
-    background-color: #fff;
-}
-</style>

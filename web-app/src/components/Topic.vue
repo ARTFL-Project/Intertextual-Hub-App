@@ -1,429 +1,182 @@
 <template>
-    <div class="container-fluid">
-        <h5 class="mb-4" style="text-align: center">
-            Representation of topic
-            <b>{{ topic }}</b>
-            across corpus (overall frequency of {{ frequency }}%)
-        </h5>
-        <div v-if="loading" class="text-center" style="position: absolute; left: 0; right: 0; z-index: 10">
-            <b-spinner label="Loading..." style="width: 5rem; height: 5rem; color: rgba(143, 57, 49, 0.8)"></b-spinner>
-        </div>
-        <b-row>
-            <b-col cols="12" sm="5" md="4">
-                <b-card no-body class="shadow-sm" header="Top Tokens">
-                    <b-list-group flush>
-                        <b-list-group-item>
-                            <router-link :to="federatedSearch"
-                                >Rank documents by occurrence of top 10 tokens</router-link
-                            >
-                        </b-list-group-item>
-                    </b-list-group>
-                    <div class="px-3 pt-2 pb-2">
-                        <div class="px-3" v-for="word in wordWeights" :key="word.word">
-                            <b-row class="word-weight" @click="goToWord(word.word)">
-                                <span class="frequency-bar" :style="`width: ${word.barWidth}%;`"></span>
-                                <b-col cols="8" class="word pl-1">{{ word.word }}</b-col>
-                                <b-col cols="4" class="position-relative">
-                                    <span class="frequency-value">{{ word.weight }}</span>
-                                </b-col>
-                            </b-row>
-                        </div>
+    <div class="container-fluid my-4 position-relative">
+        <h1 class="h5 mb-4 text-center">
+            Representation of topic <b>{{ topic }}</b> across corpus (overall frequency of {{ frequency }}%)
+        </h1>
+        <div v-if="loading" class="text-center loading-overlay"><ProgressSpinner lg /></div>
+        <div class="row" v-if="loaded">
+            <div class="col-12 col-sm-5 col-md-4 mb-4">
+                <section class="card shadow-sm" aria-labelledby="top-tokens">
+                    <h2 class="card-header h6" id="top-tokens">Top Tokens</h2>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <router-link :to="federatedSearch">Rank documents by occurrence of top 10 tokens</router-link>
+                        </li>
+                    </ul>
+                    <ul class="list-unstyled px-3 pt-2 pb-2 mb-0 word-weights">
+                        <li v-for="word in wordWeights" :key="word.word" class="px-3">
+                            <router-link class="word-weight" :to="`/word/${word.word}`">
+                                <span class="frequency-bar" :style="{ width: `${word.barWidth}%` }" aria-hidden="true"></span>
+                                <span class="word" lang="fr">{{ word.word }}</span>
+                                <span class="frequency-value">{{ word.weight }}</span>
+                            </router-link>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+            <div class="col-12 col-sm-7 col-md-8">
+                <section class="card shadow-sm" aria-labelledby="topic-evolution">
+                    <h2 class="card-header h6" id="topic-evolution">Distribution of topic weight over time</h2>
+                    <div class="px-2 pt-2">
+                        <TopicEvolutionChart
+                            :labels="evolution.labels"
+                            :values="evolution.values"
+                            :interval="interval"
+                            :aria-label="`Bar chart: the weight of topic ${topic} in each period from ${evolution.labels[0]} to ${evolution.labels.at(-1)}`"
+                            :caption="`Weight of topic ${topic} by period (percent)`"
+                            @select="goToYear"
+                        />
                     </div>
-                </b-card>
-            </b-col>
-            <b-col cols="12" sm="7" md="8">
-                <b-row>
-                    <b-col cols="12">
-                        <b-card no-body class="shadow-sm" header="Distribution of topic weight over time">
-                            <div class="pl-2 pr-2 pt-2">
-                                <vue-apex-charts
-                                    width="100%"
-                                    height="300px"
-                                    type="bar"
-                                    :options="topicEvolutionChartOptions"
-                                    :series="topicEvolutionSeries"
-                                ></vue-apex-charts>
+                </section>
+                <div class="row">
+                    <div class="col-12 col-lg-6">
+                        <section class="card mt-4 shadow-sm" aria-labelledby="correlated-topics">
+                            <h2 class="card-header h6" id="correlated-topics">5 most correlated topics over time</h2>
+                            <CorrelatedTopicsChart
+                                :labels="correlated.labels"
+                                :series="correlated.series"
+                                :topic="correlated.topic"
+                                :aria-label="`Line chart: the weights over time of topic ${topic} and its 5 most correlated topics`"
+                            />
+                            <ul class="list-unstyled mb-1 topic-legend-list">
+                                <li v-for="(series, index) in correlated.series" :key="series.name" class="topic px-2 pb-1">
+                                    <router-link :to="`/topic/${series.name}`">
+                                        <svg class="topic-legend" width="28" height="10" aria-hidden="true">
+                                            <line x1="0" y1="5" x2="28" y2="5" :stroke="seriesStyles[index].color" stroke-width="3"
+                                                :stroke-dasharray="seriesStyles[index].dash.join(' ')" />
+                                        </svg>
+                                        Topic {{ series.name }}: <span lang="fr">{{ topicData[parseInt(series.name)].description }}</span>
+                                    </router-link>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <section class="card mt-4 shadow-sm position-relative" aria-labelledby="topic-documents">
+                            <h2 class="card-header h6" id="topic-documents" aria-live="polite">
+                                Top {{ documents.length }} most representative documents for this topic ({{ year }})
+                            </h2>
+                            <div class="d-flex justify-content-center position-absolute doc-loading" v-if="docLoading">
+                                <ProgressSpinner lg />
                             </div>
-                        </b-card>
-                    </b-col>
-                    <b-col cols="12" lg="6">
-                        <b-card no-body header="5 most correlated topics over time" class="mt-4 shadow-sm">
-                            <vue-apex-charts
-                                ref="timeChart"
-                                width="100%"
-                                height="400px"
-                                :series="similarEvolutionSeries"
-                                :options="similarEvolutionOptions"
-                            ></vue-apex-charts>
-                            <div
-                                v-for="(localTopic, seriesIndex) in similarEvolutionSeries"
-                                :key="localTopic.name"
-                                class="topic pl-2 pr-2 pb-1"
-                                style="font-size: 80%"
-                                @click="goToTopic(localTopic.name)"
-                            >
-                                <span v-if="localTopic.name != topic">
-                                    <span
-                                        :id="`topic-${localTopic.name}`"
-                                        class="topic-legend"
-                                        :style="`background-color: ${similarEvolutionOptions.colors[seriesIndex]}`"
-                                    ></span>
-                                    Topic {{ localTopic.name }}:
-                                    {{ topicData[parseInt(localTopic.name)].description }}
-                                </span>
-                            </div>
-                        </b-card>
-                    </b-col>
-                    <b-col cols="12" lg="6">
-                        <b-card
-                            no-body
-                            :header="`Top ${documents.length} most representative documents for this topic (${year})`"
-                            class="mt-4 shadow-sm"
-                        >
-                            <div
-                                class="d-flex justify-content-center position-absolute"
-                                style="left: 0; right: 0; top: 4rem; z-index: 1"
-                                v-if="docLoading"
-                            >
-                                <b-spinner style="width: 4rem; height: 4rem" label="Large Spinner"></b-spinner>
-                            </div>
-                            <b-list-group flush>
-                                <b-list-group-item v-for="doc in documents" :key="doc.doc_id">
-                                    <citations
-                                        :docPair="doc.metadata"
-                                        :philo-db="`${doc.metadata.philo_db}`"
-                                    ></citations>
-                                    <b-badge variant="secondary" pill class="float-right"
-                                        >{{ (doc.score * 100).toFixed(2) }}%</b-badge
-                                    >
-                                </b-list-group-item>
-                            </b-list-group>
-                        </b-card>
-                    </b-col>
-                </b-row>
-            </b-col>
-        </b-row>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item" v-for="doc in documents" :key="doc.doc_id">
+                                    <Citations :doc-pair="doc.metadata" :philo-db="doc.metadata.philo_db" />
+                                    <span class="badge rounded-pill text-bg-secondary float-end">{{ (doc.score * 100).toFixed(2) }}%</span>
+                                </li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
-<script>
-import Citations from "./Citations";
-import { EventBus } from "../main.js";
-import VueApexCharts from "vue-apexcharts";
 
-export default {
-    name: "Topic",
-    components: {
-        Citations,
-        VueApexCharts,
-    },
-    data() {
-        return {
-            timeSeriesConfig: this.$topicModelData.appConfig.timeSeriesConfig,
-            topicData: this.$topicModelData.topics_words,
-            year_interval: this.$topicModelData.topic_over_time_interval,
-            wordWeights: [],
-            documents: [],
-            similarTopics: [],
-            loading: false,
-            docLoading: false,
-            frequency: 0,
-            year: 0,
-            topic: this.$route.params.topic,
-            topicEvolutionChartOptions: {
-                chart: {
-                    id: "topic-evolution",
-                    toolbar: {
-                        show: false,
-                    },
-                    events: {
-                        click: this.goToYear,
-                    },
-                    animations: {
-                        speed: 250,
-                        animateGradually: {
-                            enabled: true,
-                            delay: 10,
-                        },
-                    },
-                },
-                xaxis: {
-                    categories: [],
-                },
-                grid: {
-                    padding: {
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        bottom: 0,
-                    },
-                },
-                fill: {
-                    opacity: 0.9,
-                },
-                theme: {
-                    monochrome: {
-                        enabled: true,
-                        color: "#A9534B",
-                    },
-                },
-                tooltip: {
-                    x: {
-                        formatter: (year) => {
-                            return `${year}-${parseInt(year) + parseInt(this.year_interval) - 1}`;
-                        },
-                    },
-                },
-            },
-            topicEvolutionSeries: [
-                {
-                    name: "Topic Evolution",
-                    data: [],
-                },
-            ],
-            similarEvolutionOptions: {
-                chart: {
-                    id: "similar-evolution",
-                    toolbar: {
-                        show: false,
-                    },
-                    animations: {
-                        enabled: false,
-                    },
-                },
-                yaxis: {
-                    labels: {
-                        formatter: (val) => val.toFixed(3),
-                    },
-                },
-                colors: ["#33b2df", "#546E7A", "#d4526e", "#13d8aa", "#A5978B"],
-                stroke: {
-                    curve: "smooth",
-                    width: 1.5,
-                },
-                grid: {
-                    padding: {
-                        left: 0,
-                        // right: 0,
-                        top: 0,
-                        bottom: 0,
-                    },
-                },
-                tooltip: {
-                    enabled: false,
-                },
-                legend: {
-                    show: false,
-                    formatter: function (seriesName) {
-                        return `Topic ${seriesName}`;
-                    },
-                },
-                plotOptions: {},
-                fill: {
-                    opacity: 0.5,
-                },
-            },
-            similarEvolutionSeries: [{ name: 0, data: [] }],
-        };
-    },
-    computed: {
-        federatedSearch: function () {
-            let words = this.wordWeights
-                .slice(0, 10)
-                .map((word) => {
-                    return word.word;
-                })
-                .join(" ");
-            return `/search?words=${words}&binding=OR`;
-        },
-    },
-    mounted() {
-        this.fetchData();
-    },
-    watch: {
-        // call again the method if the route changes
-        $route: "fetchData",
-    },
-    methods: {
-        fetchData() {
-            this.loading = true;
-            EventBus.$emit("hideForms");
-            this.$http
-                .get(
-                    `${this.$appConfig.topologic.api}/get_topic_data/${this.$appConfig.topologic.dbname}/${this.$route.params.topic}`
-                )
-                .then((response) => {
-                    this.loading = false;
-                    this.topic = this.$route.params.topic;
-                    this.documents = response.data.documents;
-                    this.frequency = (response.data.frequency * 100).toFixed(4);
-                    this.similarTopics = response.data.similar_topics;
-                    let maxFrequency = response.data.word_distribution.data[0];
-                    this.wordWeights = response.data.word_distribution.labels.map((word, i) => ({
-                        word: word,
-                        weight: response.data.word_distribution.data[i].toFixed(2),
-                        barWidth: (100 / maxFrequency) * response.data.word_distribution.data[i],
-                    }));
+<script setup>
+import { computed, inject, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { http, model, topologicApi } from "@/api.js";
+import { seriesStyles } from "@/charts.js";
+import { usePageTitle } from "@/composables/usePageTitle.js";
+import { hideForms } from "@/state.js";
+import Citations from "./Citations.vue";
+import CorrelatedTopicsChart from "./CorrelatedTopicsChart.vue";
+import ProgressSpinner from "./ProgressSpinner.vue";
+import TopicEvolutionChart from "./TopicEvolutionChart.vue";
 
-                    let startIndex = response.data.topic_evolution.labels.indexOf(this.timeSeriesConfig.startDate);
-                    let endIndex = response.data.topic_evolution.labels.length;
-                    for (let index = 0; index < response.data.topic_evolution.labels.length; index += 1) {
-                        if (response.data.topic_evolution.labels[index] > this.timeSeriesConfig.endDate) {
-                            endIndex = index + 1;
-                            break;
-                        }
-                    }
-                    this.year = `${response.data.topic_evolution.labels[startIndex]}-${
-                        response.data.topic_evolution.labels[endIndex - 1]
-                    }`;
-                    this.buildTopicEvolution(response.data.topic_evolution, startIndex, endIndex);
+const route = useRoute();
+const modelData = inject("modelData");
+const timeSeriesConfig = modelData.appConfig.timeSeriesConfig;
+const topicData = modelData.topics_words;
+const interval = modelData.topic_over_time_interval;
 
-                    this.similarEvolutionSeries = [
-                        ...response.data.similar_topics.slice(0, 5).map((topic) => ({
-                            data: topic.topic_evolution.data.slice(startIndex, endIndex),
-                            name: topic.topic.toString(),
-                            type: "line",
-                        })),
-                        {
-                            name: this.topic,
-                            data: response.data.topic_evolution.data.slice(startIndex, endIndex),
-                            type: "area",
-                        },
-                    ];
-                    this.similarEvolutionOptions = {
-                        ...this.similarEvolutionOptions,
-                        ...{
-                            xaxis: {
-                                categories: response.data.similar_topics[0].topic_evolution.labels.slice(
-                                    startIndex,
-                                    endIndex
-                                ),
-                            },
-                            fill: {
-                                opacity: [...response.data.similar_topics, this.topic]
-                                    .slice(startIndex, endIndex)
-                                    .map((topic) => {
-                                        if (topic.topic != this.$route.params.topic) {
-                                            return 1;
-                                        } else {
-                                            return 0.1;
-                                        }
-                                    }),
-                            },
-                            colors: ["#2E93fA", "#66DA26", "#546E7A", "#E91E63", "#FF9800", "rgba(51, 178, 223, 0.09)"],
-                        },
-                    };
-                    this.$nextTick(function () {
-                        let selectedYear = document.querySelector("path[selected='true']");
-                        if (selectedYear != null) {
-                            selectedYear.setAttribute("selected", "false");
-                        }
-                    });
-                });
-        },
-        sumArray: function (arr) {
-            return arr.reduce(function (a, b) {
-                return a + b;
-            }, 0);
-        },
-        formatTopicEvolution(topicEvolution) {
-            let arrSum = this.sumArray(topicEvolution);
-            let weightedTopicEvolution = [];
-            for (let value of topicEvolution) {
-                weightedTopicEvolution.push(((value / arrSum) * 100).toFixed(2));
+const topic = ref(route.params.topic);
+const loading = ref(false);
+const loaded = ref(false);
+const docLoading = ref(false);
+const frequency = ref(0);
+const year = ref(0);
+const documents = ref([]);
+const wordWeights = ref([]);
+const evolution = ref({ labels: [], values: [] });
+const correlated = ref({ labels: [], series: [], topic: { name: "", data: [] } });
+
+usePageTitle(() => [`Topic ${topic.value}`]);
+
+const federatedSearch = computed(
+    () => `/search?words=${wordWeights.value.slice(0, 10).map((w) => w.word).join(" ")}&binding=OR`
+);
+
+function percentages(values) {
+    const sum = values.reduce((a, b) => a + b, 0);
+    return values.map((value) => ((value / sum) * 100).toFixed(2));
+}
+
+let request = 0;
+function fetchData() {
+    const current = ++request;
+    loading.value = true;
+    hideForms();
+    http.get(topologicApi(`get_topic_data/${model}/${route.params.topic}`))
+        .then(({ data }) => {
+            if (current != request) return;
+            topic.value = route.params.topic;
+            documents.value = data.documents;
+            frequency.value = (data.frequency * 100).toFixed(4);
+            const max = data.word_distribution.data[0];
+            wordWeights.value = data.word_distribution.labels.map((word, i) => ({
+                word,
+                weight: data.word_distribution.data[i].toFixed(2),
+                barWidth: (100 / max) * data.word_distribution.data[i],
+            }));
+            const labels = data.topic_evolution.labels;
+            const startIndex = labels.indexOf(timeSeriesConfig.startDate);
+            let endIndex = labels.length;
+            for (let index = 0; index < labels.length; index += 1) {
+                if (labels[index] > timeSeriesConfig.endDate) {
+                    endIndex = index + 1;
+                    break;
+                }
             }
-            return weightedTopicEvolution;
-        },
-        buildTopicEvolution(topicEvolution, startIndex, endIndex) {
-            topicEvolution.data = topicEvolution.data.slice(startIndex, endIndex);
-            topicEvolution.labels = topicEvolution.labels.slice(startIndex, endIndex);
-            this.topicEvolutionSeries[0].data = this.formatTopicEvolution(topicEvolution.data);
-
-            this.topicEvolutionChartOptions = {
-                ...this.topicEvolutionChartOptions,
-                ...{
-                    xaxis: {
-                        categories: topicEvolution.labels,
-                    },
-                },
+            year.value = `${labels[startIndex]}-${labels[endIndex - 1]}`;
+            evolution.value = {
+                labels: labels.slice(startIndex, endIndex),
+                values: percentages(data.topic_evolution.data.slice(startIndex, endIndex)),
             };
-        },
-        goToWord(word) {
-            this.$router.push(`/word/${word}`);
-        },
-        goToYear(event) {
-            let seriesIndex = parseInt(event.target.getAttribute("j"));
-            let year = this.topicEvolutionChartOptions.xaxis.categories[seriesIndex];
-            this.docLoading = true;
-            this.$http
-                .get(
-                    `${this.$appConfig.topologic.api}/get_docs_in_topic_by_year/${this.$appConfig.topologic.dbname}/${this.$route.params.topic}/${year}`
-                )
-                .then((response) => {
-                    this.documents = response.data;
-                    this.year = year;
-                    this.docLoading = false;
-                });
-        },
-        goToTopic(topic) {
-            this.$router.push(`/topic/${topic}`);
-        },
-        linker(metadata) {
-            let philoType = `philo_${metadata.philo_type}_id`;
-            let url = `/document/${metadata.philo_db}/${metadata[philoType].split(" ").join("/")}`;
-            return url;
-        },
-    },
-};
+            correlated.value = {
+                labels: data.similar_topics[0].topic_evolution.labels.slice(startIndex, endIndex),
+                series: data.similar_topics.slice(0, 5).map((t) => ({
+                    name: t.topic.toString(),
+                    data: t.topic_evolution.data.slice(startIndex, endIndex),
+                })),
+                topic: { name: topic.value, data: data.topic_evolution.data.slice(startIndex, endIndex) },
+            };
+            loaded.value = true;
+        })
+        .finally(() => {
+            if (current == request) loading.value = false;
+        });
+}
+
+function goToYear(selectedYear) {
+    docLoading.value = true;
+    http.get(topologicApi(`get_docs_in_topic_by_year/${model}/${route.params.topic}/${selectedYear}`)).then((response) => {
+        documents.value = response.data;
+        year.value = selectedYear;
+        docLoading.value = false;
+    });
+}
+
+watch(() => route.params.topic, (value) => value !== undefined && route.name == "Topic" && fetchData(), { immediate: true });
 </script>
-<style lang="scss" scoped>
-@import "../assets/theme.scss";
-@import "~bootstrap/scss/bootstrap.scss";
-@import "~bootstrap-vue/src/index.scss";
-::v-deep path[selected="true"] {
-    fill: rgba(212, 82, 110, 0.9);
-}
-.topic {
-    font-size: 80%;
-    padding: 0.25rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-    cursor: pointer;
-}
-.topic-legend {
-    padding: 8px;
-    vertical-align: middle;
-    display: inline-block;
-    border-radius: 50%;
-}
-.word-weight {
-    position: relative;
-    cursor: pointer;
-    line-height: 1.75rem;
-    margin-bottom: 0.5rem;
-}
-.frequency-value {
-    display: inline-block;
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    text-align: end;
-}
-.frequency-bar {
-    display: inline-block;
-    position: absolute;
-    left: 0;
-    top: 0;
-    height: 100%;
-    background-color: rgba(245, 219, 157, 0.65);
-}
-.row:hover > .frequency-bar {
-    background-color: rgb(245, 219, 157);
-}
-.row:hover > .word {
-    color: $link-color;
-}
-.row.word-weight:hover {
-    background-color: #f8f8f8;
-}
-</style>

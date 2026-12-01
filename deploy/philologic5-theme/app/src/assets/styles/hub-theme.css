@@ -1,0 +1,55 @@
+:root {
+    --bs-font-sans-serif: "Source Serif 4", serif;
+}
+
+[data-hub-db="ap"] .xml-date[value]::after {
+    content: " {" attr(value) "} ";
+}
+
+.internet-archive {
+    font-size: 0.9rem;
+}
+
+[data-index]:has(> .accessible-kwic .kwic-biblio:focus-visible) > .visual-kwic .kwic-biblio {
+    outline: 2px solid rgb(173, 66, 66);
+    outline-offset: 2px;
+}
+
+[data-index]:has(> .accessible-kwic .kwic-biblio:focus) > .visual-kwic .full-biblio {
+    position: absolute;
+    left: 0;
+    z-index: 10;
+    display: inline;
+    opacity: 1;
+    padding: 0 5px;
+    margin-left: -5px;
+    background-color: rgb(173, 66, 66);
+    color: #fff;
+}
+
+/* Between lg and xxl the side links' one-line width left the database title a sliver (8 lines, words broken at
+   16px): the title gets half the band and the links wrap between whole links instead */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    nav.navbar .header-main {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    nav.navbar .header-main .top-links,
+    nav.navbar .header-main .top-links .navbar-nav {
+        flex-wrap: wrap;
+        white-space: normal;
+    }
+
+    nav.navbar .header-main .top-links {
+        align-self: start;
+        margin-top: 0;
+    }
+
+    nav.navbar .header-main .top-links.ml-auto {
+        justify-content: flex-end;
+    }
+
+    nav.navbar .header-main .top-links .nav-link {
+        white-space: nowrap;
+    }
+}

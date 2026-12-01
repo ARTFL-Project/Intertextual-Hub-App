@@ -1,308 +1,239 @@
 <template>
-    <b-card class="position-relative border-top-0">
-        <b-row>
-            <b-col sm="12" lg="8" xl="7">
-                <b-form @submit.stop.prevent="search" @reset="clearForm">
-                    <b-input-group prepend="Words" id="words" class="pb-1">
-                        <b-form-input
-                            v-model.lazy="formValues.words"
-                            placeholder="e.g. conspirateurs aristocrates ennemis royalistes"
-                        ></b-form-input>
-                        <template v-slot:append>
-                            <b-dropdown text="Select topic" right offset="10" variant="outline-secondary">
-                                <b-dropdown-item
-                                    v-for="topic in topics"
-                                    :key="topic.name"
-                                    @click="selectTopic(topic.description)"
+    <div class="card position-relative border-top-0 search-form-card">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-12 col-lg-8 col-xl-7">
+                    <form role="search" aria-label="Search and retrieval" @submit.prevent="search" @reset.prevent="clearForm">
+                        <div class="input-group mb-1" id="words">
+                            <label class="input-group-text" for="search-words">Words</label>
+                            <input
+                                id="search-words"
+                                class="form-control"
+                                type="text"
+                                v-model.lazy="formValues.words"
+                                placeholder="e.g. conspirateurs aristocrates ennemis royalistes"
+                                lang="fr"
+                            />
+                            <div class="dropdown topic-dropdown">
+                                <button
+                                    class="btn btn-outline-secondary dropdown-toggle rounded-0 rounded-end h-100"
+                                    type="button"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-offset="0,10"
+                                    aria-expanded="false"
                                 >
-                                    <b>Topic {{ topic.name }}:</b>
-                                    {{ topic.description }}
-                                </b-dropdown-item>
-                            </b-dropdown>
-                        </template>
-                    </b-input-group>
-                    <b-form-checkbox
-                        v-model="formValues.stemmed"
-                        name="stemmed"
-                        value="yes"
-                        checked-value
-                        class="d-inline-block mb-3 mr-3"
-                        >stem words</b-form-checkbox
-                    >
-                    <b-form-checkbox
-                        v-model="formValues.binding"
-                        name="binding"
-                        value="OR"
-                        unchecked-value
-                        class="d-inline-block mb-3"
-                        >OR search</b-form-checkbox
-                    >
-                    <b-button
-                        size="sm"
-                        variant="outline-primary"
-                        class="d-inline-block ml-3 mb-3"
-                        style="vertical-align: baseline"
-                        @click="addAssociatedWords()"
-                        >add 10 most associated words</b-button
-                    >
-                    <b-alert
-                        :show="dismissCountDown"
-                        @dismissed="dismissCountDown = 0"
-                        @dismiss-count-down="countDownChanged"
-                        variant="danger"
-                        dismissible
-                        fade
-                    >
-                        The term
-                        <b>{{ formValues.words }}</b> is not present in the associated words index
-                    </b-alert>
-                    <b-input-group
-                        :prepend="field.label"
-                        class="pb-3"
-                        v-for="field in metadataFields"
-                        :key="field.label"
-                    >
-                        <b-form-input
-                            v-model="formValues[field.value]"
-                            :placeholder="`e.g. ${field.example}`"
-                        ></b-form-input>
-                    </b-input-group>
-                    <b-input-group class="pb-3">
-                        <template v-slot:prepend>
-                            <b-input-group-text>Date</b-input-group-text>
-                            <b-dropdown :text="dateType" variant="outline-secondary">
-                                <b-dropdown-item @click="dropSelect('exact')">exact</b-dropdown-item>
-                                <b-dropdown-item @click="dropSelect('range')">range</b-dropdown-item>
-                            </b-dropdown>
-                        </template>
-                        <b-form-input
-                            v-model="formValues['date']"
-                            v-if="dateType == 'exact'"
-                            placeholder="e.g. 1789"
-                        ></b-form-input>
-                        <b-input-group
-                            prepend="from"
-                            v-if="dateType == 'range'"
-                            class="d-inline-flex ml-3"
-                            style="width: auto"
-                        >
-                            <b-form-input
-                                v-model="dateRange.from"
-                                placeholder="e.g. 1770"
-                                class="d-inline-flex"
-                            ></b-form-input>
-                        </b-input-group>
-                        <b-input-group
-                            prepend="to"
-                            v-if="dateType == 'range'"
-                            class="d-inline-flex ml-3"
-                            style="width: auto"
-                        >
-                            <b-form-input
-                                v-model="dateRange.to"
-                                placeholder="e.g. 1799"
-                                class="d-inline-flex"
-                            ></b-form-input>
-                        </b-input-group>
-                    </b-input-group>
-                    <b-input-group prepend="Collections" class="mb-3">
-                        <b-form-select v-model="collectionSelected" :options="collections"></b-form-select>
-                    </b-input-group>
-                    <b-input-group prepend="Period" class="mb-3">
-                        <b-form-select v-model="periodSelected" :options="periods"></b-form-select>
-                    </b-input-group>
-
-                    <b-form-group>
-                        <b-input-group class="d-inline" prepend="Max results displayed"></b-input-group>
-                        <b-form-radio-group
-                            v-model="formValues.limit"
-                            :options="[100, 250, 500]"
-                            buttons
-                            button-variant="outline-secondary"
-                            name="radios-btn-default"
-                        ></b-form-radio-group>
-                    </b-form-group>
-                    <b-button-group class="d-block mt-4">
-                        <b-button variant="primary" type="submit">Search</b-button>
-                        <b-button type="reset" variant="outline-primary">Reset</b-button>
-                    </b-button-group>
-                </b-form>
-            </b-col>
-            <b-col class="d-xs-none d-md-none d-lg-block">
-                <p>Term queries run from this form return a list of documents ranked by revelance.</p>
-                <p>
-                    Queries can be executed just with search terms or can be delimited using bibliographic criteria.
-                    Simple bibliographic queries work, as well. Author and Title fields accept boolean ORs.
-                </p>
-                <p>
-                    Metadata permitting, queries can be delimited by date down to the day. The format for dates is
-                    "YYYY-MM-DD", "YYYY-MM", or just "YYYY". End dates support date-range searching.
-                </p>
-            </b-col>
-        </b-row>
-        <b-button variant="outline-primary" style="position: absolute; right: 1.25rem; bottom: 1rem" @click="hideForm()"
-            >Close</b-button
-        >
-    </b-card>
+                                    Select topic
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end topic-menu">
+                                    <li v-for="topic in topics" :key="topic.name">
+                                        <button class="dropdown-item" type="button" @click="selectTopic(topic.description)">
+                                            <b>Topic {{ topic.name }}:</b> <span lang="fr">{{ topic.description }}</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="mb-3 d-flex flex-wrap align-items-center gap-3">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" id="search-stemmed" v-model="stemmed" />
+                                <label class="form-check-label" for="search-stemmed">stem words</label>
+                            </div>
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" id="search-binding" v-model="orSearch" />
+                                <label class="form-check-label" for="search-binding">OR search</label>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" @click="addAssociatedWords()">
+                                add 10 most associated words
+                            </button>
+                        </div>
+                        <div class="alert alert-danger alert-dismissible" role="alert" v-if="alert">
+                            The term <b lang="fr">{{ alertWord }}</b> is not present in the associated words index
+                            <button type="button" class="btn-close" aria-label="Close this message" @click="alert = ''"></button>
+                        </div>
+                        <div class="input-group mb-3" v-for="field in metadataFields" :key="field.value">
+                            <label class="input-group-text" :for="`search-${field.value}`">{{ field.label }}</label>
+                            <input
+                                :id="`search-${field.value}`"
+                                class="form-control"
+                                type="text"
+                                v-model="formValues[field.value]"
+                                :placeholder="`e.g. ${field.example}`"
+                            />
+                        </div>
+                        <DateField
+                            id="search-date"
+                            v-model:date-type="dateType"
+                            v-model:exact="exactDate"
+                            v-model:from="dateRange.from"
+                            v-model:to="dateRange.to"
+                        />
+                        <div class="input-group mb-3">
+                            <label class="input-group-text" for="search-collections">Collections</label>
+                            <select id="search-collections" class="form-select" v-model="collectionSelected">
+                                <option v-for="option in collections" :key="option.text" :value="option.value">
+                                    {{ option.text }}
+                                </option>
+                            </select>
+                        </div>
+                        <div class="input-group mb-3">
+                            <label class="input-group-text" for="search-periods">Period</label>
+                            <select id="search-periods" class="form-select" v-model="periodSelected">
+                                <option v-for="option in periods" :key="option.text" :value="option.value">
+                                    {{ option.text }}
+                                </option>
+                            </select>
+                        </div>
+                        <fieldset class="mb-3 limit-field">
+                            <legend class="input-group-text mb-0">Max results displayed</legend>
+                            <div class="btn-group" role="group">
+                                <template v-for="limit in limits" :key="limit">
+                                    <input
+                                        type="radio"
+                                        class="btn-check"
+                                        name="search-limit"
+                                        :id="`search-limit-${limit}`"
+                                        :value="limit"
+                                        v-model="formValues.limit"
+                                    />
+                                    <label class="btn btn-outline-secondary rounded-0" :for="`search-limit-${limit}`">{{ limit }}</label>
+                                </template>
+                            </div>
+                        </fieldset>
+                        <div class="btn-group mt-4">
+                            <button type="submit" class="btn btn-secondary">Search</button>
+                            <button type="reset" class="btn btn-outline-secondary">Reset</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="col d-none d-lg-block">
+                    <p>Term queries run from this form return a list of documents ranked by revelance.</p>
+                    <p>
+                        Queries can be executed just with search terms or can be delimited using bibliographic
+                        criteria. Simple bibliographic queries work, as well. Author and Title fields accept boolean
+                        ORs.
+                    </p>
+                    <p>
+                        Metadata permitting, queries can be delimited by date down to the day. The format for dates is
+                        "YYYY-MM-DD", "YYYY-MM", or just "YYYY". End dates support date-range searching.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary panel-close" @click="hideForms()">Close</button>
+    </div>
 </template>
-<script>
-import { EventBus } from "../main.js";
 
-export default {
-    name: "SearchForm",
-    data() {
-        return {
-            metadataFields: [
-                {
-                    label: "Author",
-                    value: "author",
-                    example: "Rousseau, Jean-Jacques",
-                },
-                {
-                    label: "Title",
-                    value: "title",
-                    example: "Du contrat social",
-                },
-            ],
-            dateType: "exact",
-            dateRange: {
-                to: null,
-                from: null,
-            },
-            collections: [
-                { text: "All collections", value: null },
-                ...Object.keys(this.$appConfig.philoDBs).map((i) => {
-                    return { value: i, text: this.$appConfig.philoDBs[i].name };
-                }),
-            ],
-            collectionSelected: null,
-            periods: [{ text: "All periods", value: null }, ...this.$appConfig.periods],
-            periodSelected: null,
-            formValues: { limit: 100, stemmed: "yes" },
-            topics: this.$topicModelData.topics_words,
-            showError: false,
-            dismissCountDown: 0,
-        };
-    },
-    created() {
-        if (Object.keys(this.$route.query).length > 0) {
-            this.formValues = this.copyObject(this.$route.query);
-            if ("date" in this.$route.query && this.$route.query["date"].match("<=>")) {
-                this.dateType = "range";
-                let splitDates = this.$route.query["date"].split("<=>");
-                this.dateRange.from = splitDates[0];
-                this.dateRange.to = splitDates[1];
-            }
-            if ("collections" in this.$route.query) {
-                this.collectionSelected = this.$route.query.collections;
-            }
-            if ("periods" in this.$route.query) {
-                this.periodSelected = this.$route.query.periods;
-            }
+<script setup>
+import { computed, inject, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { hubApi, http } from "@/api.js";
+import { appConfig, philoDbs } from "@/config.js";
+import { hideForms } from "@/state.js";
+import { copyObject, paramsToRoute } from "@/utils.js";
+import DateField from "./DateField.vue";
+
+const route = useRoute();
+const router = useRouter();
+const modelData = inject("modelData");
+
+const metadataFields = [
+    { label: "Author", value: "author", example: "Rousseau, Jean-Jacques" },
+    { label: "Title", value: "title", example: "Du contrat social" },
+];
+const limits = [100, 250, 500];
+const collections = [
+    { text: "All collections", value: null },
+    ...Object.keys(philoDbs).map((db) => ({ value: db, text: philoDbs[db].name })),
+];
+const periods = [{ text: "All periods", value: null }, ...appConfig.periods];
+const topics = modelData.topics_words;
+
+const formValues = ref({ limit: 100, stemmed: "yes" });
+const dateType = ref("exact");
+const dateRange = reactive({ from: null, to: null });
+const collectionSelected = ref(null);
+const periodSelected = ref(null);
+const alert = ref("");
+const alertWord = ref("");
+
+const query = route.query;
+if (Object.keys(query).length > 0) {
+    formValues.value = copyObject(query);
+    if (formValues.value.limit) formValues.value.limit = Number(formValues.value.limit);
+    if (query.date && query.date.match("<=>")) {
+        dateType.value = "range";
+        [dateRange.from, dateRange.to] = query.date.split("<=>");
+    }
+    if (query.collections) collectionSelected.value = query.collections;
+    if (query.periods) periodSelected.value = query.periods;
+}
+
+const stemmed = computed({
+    get: () => formValues.value.stemmed == "yes",
+    set: (on) => (formValues.value.stemmed = on ? "yes" : false),
+});
+const orSearch = computed({
+    get: () => formValues.value.binding == "OR",
+    set: (on) => (formValues.value.binding = on ? "OR" : ""),
+});
+const exactDate = computed({
+    get: () => formValues.value.date || "",
+    set: (value) => (formValues.value.date = value),
+});
+
+watch(dateType, (type) => {
+    if (type == "exact") formValues.value.date = "";
+});
+
+function search() {
+    alert.value = "";
+    const values = { ...formValues.value };
+    if (dateType.value == "range") {
+        if (dateRange.from || dateRange.to) {
+            if (!dateRange.from) dateRange.from = 1700;
+            if (!dateRange.to) dateRange.to = 1800;
+            values.date = `${dateRange.from}<=>${dateRange.to}`;
+        } else {
+            dateType.value = "exact";
         }
-    },
-    methods: {
-        search() {
-            let formValues = {};
-            for (let value in this.formValues) {
-                if (!value.startsWith("source") || !value.startsWith("target")) {
-                    formValues[value] = this.formValues[value];
-                }
-            }
-            if (this.dateType == "range") {
-                if (this.dateRange.from || this.dateRange.to) {
-                    if (!this.dateRange.from) {
-                        this.dateRange.from = 1700;
-                    }
-                    if (!this.dateRange.to) {
-                        this.dateRange.to = 1800;
-                    }
-                    formValues.date = `${this.dateRange.from}<=>${this.dateRange.to}`;
-                } else {
-                    this.dateType = "exact";
-                }
-            }
-            if (this.collectionSelected) {
-                formValues.collections = this.collectionSelected;
-            } else if ("collections" in formValues) {
-                delete formValues.collections;
-            }
-            if (this.periodSelected) {
-                formValues.periods = this.periodSelected;
-            } else if ("periods" in formValues) {
-                delete formValues.periods;
-            }
-            let route = this.paramsToRoute(formValues, "/search");
-            this.$router.push(route);
-        },
-        clearForm() {
-            this.formValues = {};
-            this.periodSelected = null;
-            this.collectionSelected = null;
-            this.dateType = "exact";
-            this.dateRange = {
-                to: null,
-                from: null,
-            };
-        },
-        dropSelect(selection) {
-            this.dateType = selection;
-            if (this.dateType == "exact") {
-                this.formValues.date = "";
-            }
-        },
-        selectTopic(topic) {
-            let words = topic.replace(/,/g, "");
-            this.formValues.words = words;
-            document.querySelector("#words input").value = words;
-            this.formValues.binding = "OR";
-        },
-        addAssociatedWords() {
-            if (this.formValues.words.split(" ").length > 1) {
-                alert("This feature only works with one word in the search box");
-            } else {
-                this.$http
-                    .get(
-                        `${this.$appConfig.apiServer}/intertextual-hub-api/get_associated_words/${this.formValues.words}`
-                    )
-                    .then((response) => {
-                        this.formValues.words = `${this.formValues.words} ${response.data
-                            .map((word) => {
-                                return word.word;
-                            })
-                            .join(" ")}`;
-                        document.querySelector("#words input").value = this.formValues.words;
-                        this.formValues.binding = "OR";
-                    })
-                    .catch(() => {
-                        // alert("word is not present in associated word index");
-                        this.showAlert();
-                    });
-            }
-        },
-        countDownChanged(dismissCountDown) {
-            this.dismissCountDown = dismissCountDown;
-        },
-        showAlert() {
-            this.dismissCountDown = 3;
-        },
-        hideForm() {
-            EventBus.$emit("hideForms");
-        },
-    },
-};
-</script>
-<style scoped>
-.input-group-prepend,
-.input-group-text {
-    display: inline-flex !important;
+    }
+    if (collectionSelected.value) values.collections = collectionSelected.value;
+    else delete values.collections;
+    if (periodSelected.value) values.periods = periodSelected.value;
+    else delete values.periods;
+    router.push(paramsToRoute(values, "/search"));
 }
 
-::v-deep #words .dropdown-menu {
-    max-height: 300px;
-    overflow-y: scroll;
+function clearForm() {
+    alert.value = "";
+    formValues.value = {};
+    periodSelected.value = null;
+    collectionSelected.value = null;
+    dateType.value = "exact";
+    dateRange.from = null;
+    dateRange.to = null;
 }
-::v-deep .dropdown-item {
-    padding: 0.25rem 1rem;
+
+function selectTopic(description) {
+    formValues.value.words = description.replace(/,/g, "");
+    formValues.value.binding = "OR";
 }
-</style>
+
+function addAssociatedWords() {
+    alert.value = "";
+    const words = (formValues.value.words || "").trim();
+    if (!words || words.split(" ").length > 1) {
+        window.alert("This feature only works with one word in the search box");
+        return;
+    }
+    http.get(hubApi(`get_associated_words/${formValues.value.words}`))
+        .then((response) => {
+            formValues.value.words = `${formValues.value.words} ${response.data.map((w) => w.word).join(" ")}`;
+            formValues.value.binding = "OR";
+        })
+        .catch(() => {
+            alertWord.value = formValues.value.words;
+            alert.value = "unknown";
+        });
+}
+</script>

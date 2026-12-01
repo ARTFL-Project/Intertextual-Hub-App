@@ -1,0 +1,624 @@
+@use "../pl5/theme.module.scss" as theme;
+
+// The reading view: today's full-width column, in PL5's text face
+
+.reader-hint {
+    font-size: 80%;
+    text-align: center;
+}
+
+.reader-card {
+    overflow: visible;
+}
+
+.reader-nav-sentinel {
+    height: 1px;
+}
+
+#toc-wrapper {
+    position: sticky;
+    top: 0;
+    z-index: 49;
+    min-height: 31px;
+}
+
+#toc-top-bar {
+    position: relative;
+    width: 100%;
+    padding: 2px 0;
+}
+
+#toc-wrapper.stuck #toc-top-bar {
+    backdrop-filter: blur(0.5rem);
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+#back-to-top {
+    position: absolute;
+    left: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s;
+}
+
+#back-to-top.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+#toc {
+    position: relative;
+}
+
+#toc-content {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 100%;
+    max-height: 30vh;
+    overflow-y: auto;
+    text-align: justify;
+    line-height: 180%;
+    z-index: 50;
+    background: #fff;
+}
+
+.toc-div1,
+.toc-div2,
+.toc-div3 {
+    text-indent: -0.9em;
+    margin-bottom: 5px;
+}
+
+.toc-div1 {
+    padding-left: 0.9em;
+}
+
+.toc-div2 {
+    padding-left: 1.9em;
+}
+
+.toc-div3 {
+    padding-left: 2.9em;
+}
+
+.toc-div1 > a,
+.toc-div2 > a,
+.toc-div3 > a {
+    padding: 5px 5px 5px 0;
+}
+
+.bullet-point-div1,
+.bullet-point-div2,
+.bullet-point-div3 {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    border: solid 1px;
+}
+
+.bullet-point-div2 {
+    border-width: 2px;
+}
+
+a.current-obj {
+    background: #e8e8e8;
+}
+
+.toc-more {
+    text-align: center;
+    margin: 0.25rem 0;
+}
+
+.direction-toggle {
+    display: inline-block;
+    padding: 0.5rem;
+}
+
+.direction-option {
+    color: #000 !important;
+}
+
+.direction-option::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.5em;
+    vertical-align: -0.15em;
+    border: 1px solid #888;
+    border-radius: 50%;
+}
+
+.direction-option.selected::before {
+    border: 0.3em solid theme.$button-color;
+}
+
+.docs-cited-list {
+    padding-inline-start: 2rem;
+    line-height: 2rem;
+}
+
+.docs-cited,
+.docs-cited-heads {
+    color: theme.$link-color !important;
+    vertical-align: baseline;
+    font-size: inherit !important;
+    text-decoration: none;
+}
+
+.reuse-heads-title {
+    padding-bottom: 0;
+}
+
+.similar-doc-item {
+    padding: 0.15rem 0;
+}
+
+.view-all {
+    font-size: inherit !important;
+}
+
+// Passages: a colour 3.2:1 from the black text (1.4.1), a tint on hover, inverted when selected, and a numbered
+// marker (2.1.1)
+
+#main-text [class*="passage-"]:not(.passage-marker):not(.passage-marker-button) {
+    color: theme.$passage-color;
+    background-color: #fff;
+    transition: all 500ms ease;
+    cursor: pointer;
+}
+
+#main-text [class*="passage-"]:not(.passage-marker):not(.passage-marker-button):hover {
+    background-color: rgba(theme.$passage-color, 0.12);
+}
+
+#main-text .color-change {
+    background-color: theme.$passage-color !important;
+    color: #fff !important;
+}
+
+#main-text .passage-marker {
+    display: inline-block;
+    margin: 0 0.15rem;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.passage-marker-button {
+    border: 1px solid theme.$passage-color;
+    border-radius: 0.6em;
+    background-color: #fff;
+    color: theme.$passage-color;
+    font-family: "Source Serif 4", serif;
+    font-size: 0.7em;
+    line-height: 1.3;
+    padding: 0 0.35em;
+    vertical-align: 0.3em;
+    cursor: pointer;
+}
+
+.passage-marker-button:hover,
+.passage-marker-button:focus {
+    background-color: theme.$passage-color;
+    color: #fff;
+}
+
+.passage-card {
+    z-index: 1040;
+    max-width: 550px;
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 0.375rem;
+    font-size: 14px;
+}
+
+// Notes (D6): PL5's pills and popovers
+
+#main-text .note-content {
+    display: none;
+}
+
+#main-text .note,
+#main-text .note-ref {
+    vertical-align: 0.3em;
+    font-size: 0.7em;
+    cursor: pointer;
+    text-decoration: none;
+    color: theme.$link-color;
+    border: 1px solid rgba(theme.$link-color, 0.5);
+    border-radius: 0.6em;
+    padding: 0 0.3em;
+}
+
+#main-text .note:focus-visible,
+#main-text .note-ref:focus-visible {
+    outline: 2px solid theme.$button-color;
+    outline-offset: 2px;
+}
+
+.note-popover {
+    --bs-popover-max-width: 350px;
+    max-height: 60vh;
+    overflow-y: auto;
+    text-align: justify;
+}
+
+#main-text div[type="notes"] .xml-note {
+    margin: 15px 0;
+    display: block;
+}
+
+#main-text .xml-note::before {
+    content: "note\00a0" attr(n) "\00a0:\00a0";
+    font-weight: 700;
+}
+
+#main-text .link-back {
+    margin-left: 10px;
+    line-height: initial;
+}
+
+// Page breaks: today's centred --785-- line and [page 785] link, on 5.2.12's output (L-optional default)
+
+#main-text .xml-pb,
+#main-text .xml-pb-image {
+    display: block;
+    text-align: center;
+    margin: 10px;
+}
+
+#main-text .xml-pb::before {
+    content: "-" attr(n) "-";
+    white-space: pre;
+}
+
+#main-text .xml-pb-image.pb-bare::before {
+    content: "--";
+}
+
+#main-text .xml-pb-image.pb-bare::after {
+    content: "--";
+}
+
+#main-text .page-image-link {
+    margin-top: 10px;
+    text-align: center;
+}
+
+#main-text .pb-link-bare::before {
+    content: "[";
+}
+
+#main-text .pb-link-bare::after {
+    content: "]";
+}
+
+#main-text .inline-img {
+    max-width: 40%;
+    float: right;
+    height: auto;
+    padding-left: 15px;
+    padding-top: 15px;
+    cursor: pointer;
+}
+
+// PhiloLogic's markup, as TextNavigation.vue styled it
+
+#main-text p {
+    margin-bottom: 0.5rem;
+}
+
+#main-text .xml-castitem::after {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text .xml-castlist > .xml-castitem:first-of-type::before,
+#main-text .xml-castgroup::before {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text b.headword {
+    font-weight: 700 !important;
+    font-size: 130%;
+    display: block;
+    margin-top: 20px;
+}
+
+#main-text .xml-lb,
+#main-text .xml-l {
+    text-align: justify;
+    display: block;
+}
+
+#main-text .xml-sp .xml-lb:first-of-type {
+    content: "";
+    white-space: normal;
+}
+
+#main-text .xml-lb[type="hyphenInWord"] {
+    display: inline;
+}
+
+#main-text .xml-sp::before {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text .xml-stage + .xml-sp:nth-of-type(n + 2)::before {
+    content: "";
+}
+
+#main-text .xml-fw,
+#main-text .xml-join {
+    display: none;
+}
+
+#main-text .xml-speaker + .xml-stage::before {
+    content: "";
+    white-space: normal;
+}
+
+#main-text .xml-stage {
+    font-style: italic;
+}
+
+#main-text .xml-stage::after {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text div1 div2::before {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text .xml-speaker {
+    font-weight: 700;
+}
+
+#main-text .xml-lg {
+    display: block;
+}
+
+#main-text .xml-lg::after {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text .xml-lg:first-of-type::before {
+    content: "\A";
+    white-space: pre;
+}
+
+#main-text .xml-castList,
+#main-text .xml-front,
+#main-text .xml-castItem,
+#main-text .xml-docTitle,
+#main-text .xml-docImprint,
+#main-text .xml-performance,
+#main-text .xml-docAuthor,
+#main-text .xml-docDate,
+#main-text .xml-premiere,
+#main-text .xml-casting,
+#main-text .xml-recette,
+#main-text .xml-nombre {
+    display: block;
+}
+
+#main-text .xml-docTitle {
+    font-style: italic;
+    font-weight: bold;
+}
+
+#main-text .xml-docTitle,
+#main-text .xml-docAuthor,
+#main-text .xml-docDate {
+    text-align: center;
+}
+
+#main-text .xml-docTitle span[type="main"] {
+    font-size: 150%;
+    display: block;
+}
+
+#main-text .xml-docTitle span[type="sub"] {
+    font-size: 120%;
+    display: block;
+}
+
+#main-text .xml-performance,
+#main-text .xml-docImprint {
+    margin-top: 10px;
+}
+
+#main-text .xml-set {
+    display: block;
+    font-style: italic;
+    margin-top: 10px;
+}
+
+#main-text {
+    counter-reset: section;
+}
+
+#main-text .xml-prononciation::before {
+    content: "(";
+}
+
+#main-text .xml-prononciation::after {
+    content: ")\A";
+}
+
+#main-text .xml-nature {
+    font-style: italic;
+}
+
+#main-text .xml-indent,
+#main-text .xml-variante {
+    display: block;
+}
+
+#main-text .xml-variante {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    text-indent: -1.3em;
+    padding-left: 1.3em;
+}
+
+#main-text .xml-variante::before {
+    counter-increment: section;
+    content: counter(section) ")\00a0";
+    font-weight: 700;
+}
+
+#main-text :not(.xml-rubrique) + .xml-indent {
+    padding-top: 10px;
+}
+
+#main-text .xml-indent {
+    padding-left: 1.3em;
+}
+
+#main-text .xml-cit {
+    padding-left: 2.3em;
+    display: block;
+    text-indent: -1.3em;
+}
+
+#main-text .xml-indent > .xml-cit {
+    padding-left: 1em;
+}
+
+#main-text .xml-cit::before {
+    content: "\2012\00a0\00ab\00a0";
+}
+
+#main-text .xml-cit::after {
+    content: "\00a0\00bb\00a0(" attr(aut) "\00a0" attr(ref) ")";
+    font-variant: small-caps;
+}
+
+#main-text .xml-rubrique {
+    display: block;
+    margin-top: 20px;
+}
+
+#main-text .xml-rubrique::before {
+    content: attr(nom);
+    font-variant: small-caps;
+    font-weight: 700;
+}
+
+#main-text .xml-corps + .xml-rubrique {
+    margin-top: 10px;
+}
+
+#main-text div[type="article"] .headword {
+    display: inline-block;
+    margin-bottom: 10px;
+}
+
+#main-text .headword + p {
+    display: inline;
+}
+
+#main-text .headword + p + p {
+    margin-top: 10px;
+}
+
+#main-text .xml-add::after {
+    content: "[Passage by " attr(resp) "]";
+    visibility: visible;
+    text-transform: capitalize;
+    font-variant: small-caps;
+    font-size: 90%;
+}
+
+#main-text .xml-add {
+    color: #1f6b45;
+}
+
+#main-text .xml-seg {
+    display: block;
+}
+
+#main-text b.headword[rend="center"] {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+#main-text .xml-table {
+    display: table;
+    position: relative;
+    text-align: center;
+    border-collapse: collapse;
+}
+
+#main-text .xml-table .xml-pb-image {
+    position: absolute;
+    width: 100%;
+    margin-top: 15px;
+}
+
+#main-text .xml-row {
+    display: table-row;
+    font-weight: 700;
+    text-align: left;
+    min-height: 50px;
+    font-variant: small-caps;
+    padding: 10px 20px 10px 0;
+    border-bottom: #ddd 1px solid;
+}
+
+#main-text .xml-row ~ .xml-row {
+    font-weight: inherit;
+    text-align: justify;
+    font-variant: inherit;
+}
+
+#main-text .xml-pb-image + .xml-row {
+    padding-top: 50px;
+    padding-bottom: 10px;
+    border-top-width: 0;
+}
+
+#main-text .xml-cell {
+    display: table-cell;
+    padding-top: inherit;
+    padding-bottom: inherit;
+}
+
+.glightbox-container .goverlay {
+    background: #000;
+}
+
+// The gallery's full-size control, where production's was: top right, beside Close
+
+.glightbox-container .gfull {
+    position: absolute;
+    top: 15px;
+    right: 70px;
+    width: 35px;
+    height: 35px;
+    border: 2px solid #fff;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0.32);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    z-index: 9999;
+}
+
+.glightbox-container .gbtn:focus-visible,
+.glightbox-container .gbtn.focused {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px;
+}

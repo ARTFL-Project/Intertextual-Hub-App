@@ -1,186 +1,128 @@
 <template>
-    <b-row :id="passage.passageid" class="mb-4">
-        <b-col cols="6" class="mt-2" v-if="passage.metadata">
-            <h6 class="text-center pb-2">Earlier Use</h6>
-            <p class="pt-3 px-3">
-                <citations :docPair="passage.metadata" direction="source" :philo-db="sourcePhiloDb"></citations>
-            </p>
-            <b-button class="ml-3 mb-2" size="sm" variant="outline-secondary" @click="goToDocument(passage, 'source')">
-                See
-                <span v-if="message">{{ message }}</span>
-                <span v-else>{{ "this" | pluralize(passageNumber) }} {{ "passage" | pluralize(passageNumber) }}</span>
-                in document
-            </b-button>
-        </b-col>
-        <b-col cols="6" class="mt-2 border border-top-0 border-right-0 border-bottom-0" v-if="passage.metadata">
-            <h6 class="text-center pb-2">Later use</h6>
-            <p class="pt-3 px-3">
-                <citations :docPair="passage.metadata" direction="target" :philo-db="targetPhiloDb"></citations>
-            </p>
-            <b-button class="ml-3" size="sm" variant="outline-secondary" @click="goToDocument(passage, 'target')">
-                See
-                <span v-if="message">{{ message }}</span>
-                <span v-else>{{ "this" | pluralize(passageNumber) }} {{ "passage" | pluralize(passageNumber) }}</span>
-                in document
-            </b-button>
-        </b-col>
-        <b-col cols="6" class="mb-2 text">
-            <p class="card-text text-justify px-3 pt-2 mb-4">
+    <div class="row mb-4 passage-pair" :id="passage.passageid">
+        <template v-if="passage.metadata">
+            <div class="col-12 col-md-6 mt-2">
+                <h3 class="h6 text-center pb-2">Earlier Use</h3>
+                <p class="pt-3 px-3">
+                    <Citations :doc-pair="passage.metadata" direction="source" :philo-db="sourcePhiloDb" />
+                </p>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-3 mb-2" @click="goToDocument('source')">
+                    See {{ seeWhat }} in document
+                </button>
+            </div>
+            <div class="col-12 col-md-6 mt-2 pair-target-column">
+                <h3 class="h6 text-center pb-2">Later use</h3>
+                <p class="pt-3 px-3">
+                    <Citations :doc-pair="passage.metadata" direction="target" :philo-db="targetPhiloDb" />
+                </p>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-3" @click="goToDocument('target')">
+                    See {{ seeWhat }} in document
+                </button>
+            </div>
+        </template>
+        <div class="col-12 col-md-6 mb-2 text">
+            <p class="card-text text-justify px-3 pt-2 mb-4" lang="fr">
                 {{ passage.source_context_before }}
-                <span class="source-passage">{{ passage.source_passage }}</span>
+                <span class="source-passage"
+                    ><template v-if="diffs"
+                        ><template v-for="(piece, index) in diffs.source" :key="index"
+                            ><del v-if="piece.removed" class="removed">{{ piece.text }}</del
+                            ><template v-else>{{ piece.text }}</template></template
+                        ></template
+                    ><template v-else>{{ passage.source_passage }}</template></span
+                >
                 {{ passage.source_context_after }}
             </p>
-        </b-col>
-        <b-col cols="6" class="mb-2 border border-top-0 border-right-0 border-bottom-0 text">
-            <p class="card-text text-justify px-3 pt-2 mb-4">
+        </div>
+        <div class="col-12 col-md-6 mb-2 text pair-target-column">
+            <p class="card-text text-justify px-3 pt-2 mb-4" lang="fr">
                 {{ passage.target_context_before }}
-                <span class="target-passage">{{ passage.target_passage }}</span>
+                <span class="target-passage"
+                    ><template v-if="diffs"
+                        ><template v-for="(piece, index) in diffs.target" :key="index"
+                            ><ins v-if="piece.added" class="added">{{ piece.text }}</ins
+                            ><template v-else>{{ piece.text }}</template></template
+                        ></template
+                    ><template v-else>{{ passage.target_passage }}</template></span
+                >
                 {{ passage.target_context_after }}
             </p>
-        </b-col>
-        <div class="text-center" style="width: 100%">
-            <a
-                class="diff-btn"
-                diffed="false"
-                @click="
-                    showDifferences(
-                        passage.source_passage,
-                        passage.target_passage,
-                        passage.source_passage.length,
-                        passage.target_passage.length
-                    )
-                "
-                >Show differences</a
-            >
-            <div class="loading position-absolute" style="display: none; left: 50%; transform: translateX(-50%)">
-                <atom-spinner :animation-duration="800" :size="25" color="#000" />
-            </div>
         </div>
-    </b-row>
+        <div class="col-12 text-center">
+            <button type="button" class="diff-btn" :aria-pressed="diffs ? 'true' : 'false'" @click="toggleDifferences">
+                {{ diffs ? "Hide differences" : "Show differences" }}
+            </button>
+            <div class="diff-loading" v-if="diffing"><ProgressSpinner sm message="Comparing the passages" /></div>
+        </div>
+    </div>
 </template>
 
-<script>
-import Citations from "./Citations";
-import { AtomSpinner } from "epic-spinners";
-import Worker from "worker-loader!./diffStrings";
+<script setup>
+import { computed, onBeforeUnmount, ref } from "vue";
+import { useRouter } from "vue-router";
+import { navigateRoute, pluralize } from "@/utils.js";
+import Citations from "./Citations.vue";
+import ProgressSpinner from "./ProgressSpinner.vue";
 
-export default {
-    name: "PassagePair",
-    components: { Citations, AtomSpinner },
-    props: [
-        "passage",
-        "sourcePhiloDb",
-        "sourcePhiloId",
-        "targetPhiloDb",
-        "targetPhiloId",
-        "passageNumber",
-        "pairid",
-        "message",
-    ],
-    created() {
-        if ("metadata" in this.passage) {
-            this.passage.metadata.source_philo_id = this.sourcePhiloId;
-            this.passage.metadata.target_philo_id = this.targetPhiloId;
+const props = defineProps({
+    passage: { type: Object, required: true },
+    sourcePhiloDb: { type: String, required: true },
+    sourcePhiloId: { type: String, required: true },
+    targetPhiloDb: { type: String, required: true },
+    targetPhiloId: { type: String, required: true },
+    passageNumber: { type: [Number, String], default: 1 },
+    pairid: { type: String, default: "" },
+    message: { type: String, default: "" },
+});
+
+const router = useRouter();
+const diffs = ref(null);
+const diffing = ref(false);
+let worker = null;
+
+if (props.passage.metadata) {
+    props.passage.metadata.source_philo_id = props.sourcePhiloId;
+    props.passage.metadata.target_philo_id = props.targetPhiloId;
+}
+
+const seeWhat = computed(
+    () => props.message || `${pluralize("this", props.passageNumber)} ${pluralize("passage", props.passageNumber)}`
+);
+
+function goToDocument(direction) {
+    const pairid = props.pairid || props.passage.metadata.pairid;
+    const [db, id] = direction == "source" ? [props.sourcePhiloDb, props.sourcePhiloId] : [props.targetPhiloDb, props.targetPhiloId];
+    router.push(navigateRoute(db, id, pairid, direction));
+}
+
+function toggleDifferences() {
+    if (diffs.value) {
+        diffs.value = null;
+        return;
+    }
+    const source = props.passage.source_passage || "";
+    const target = props.passage.target_passage || "";
+    if (source.length > 50000 || target.length > 50000) {
+        window.alert("Passage of 50000 words or more may take up a long time to compare");
+    }
+    diffing.value = true;
+    worker = new Worker(new URL("../workers/diff.worker.js", import.meta.url), { type: "module" });
+    worker.onmessage = (event) => {
+        const result = { source: [], target: [] };
+        for (const [op, text] of event.data) {
+            if (op === 0) {
+                result.source.push({ text });
+                result.target.push({ text });
+            } else if (op === -1) result.source.push({ text, removed: true });
+            else result.target.push({ text, added: true });
         }
-    },
-    methods: {
-        goToDocument(documentPair, direction) {
-            let link;
-            if (direction == "source") {
-                link = this.paramsToRoute(
-                    {
-                        pairid: this.pairid || this.passage.metadata.pairid,
-                        direction: direction,
-                    },
-                    `/navigate/${this.sourcePhiloDb}/${this.sourcePhiloId.split(" ").join("/")}`
-                );
-            } else {
-                link = this.paramsToRoute(
-                    {
-                        pairid: this.pairid || this.passage.metadata.pairid,
-                        direction: direction,
-                    },
-                    `/navigate/${this.targetPhiloDb}/${this.targetPhiloId.split(" ").join("/")}`
-                );
-            }
-            this.$router.push(link);
-        },
-        showDifferences(sourceText, targetText, sourcePassageLength, targetPassageLength) {
-            if (sourcePassageLength > 50000 || targetPassageLength > 50000) {
-                alert("Passage of 50000 words or more may take up a long time to compare");
-            }
+        diffs.value = result;
+        diffing.value = false;
+        worker.terminate();
+        worker = null;
+    };
+    worker.postMessage([source, target]);
+}
 
-            let parent = document.getElementById(this.passage.passageid);
-            let loading = parent.querySelector(".loading");
-            let sourceElement = parent.querySelector(".source-passage");
-            let targetElement = parent.querySelector(".target-passage");
-            if (event.srcElement.getAttribute("diffed") == "false") {
-                loading.style.display = "initial";
-                let outerEvent = event;
-                this.worker = new Worker();
-                this.worker.postMessage([sourceText, targetText]);
-                this.worker.onmessage = function (response) {
-                    let differences = response.data;
-                    let newSourceString = "";
-                    let newTargetString = "";
-                    for (let diffObj of differences) {
-                        let [diffCode, text] = diffObj;
-                        if (diffCode === 0) {
-                            newSourceString += text;
-                            newTargetString += text;
-                        } else if (diffCode === -1) {
-                            newSourceString += `<span class="removed">${text}</span>`;
-                        } else if (diffCode === 1) {
-                            newTargetString += `<span class="added">${text}</span>`;
-                        }
-                    }
-                    sourceElement.innerHTML = newSourceString;
-                    targetElement.innerHTML = newTargetString;
-                    outerEvent.srcElement.setAttribute("diffed", "true");
-                    loading.style.display = "none";
-                    outerEvent.srcElement.textContent = "Hide differences";
-                };
-            } else {
-                sourceElement.innerHTML = sourceText;
-                targetElement.innerHTML = targetText;
-                event.srcElement.setAttribute("diffed", "false");
-                event.srcElement.textContent = "Show differences";
-            }
-        },
-    },
-};
+onBeforeUnmount(() => worker?.terminate());
 </script>
-<style scoped>
-.separator {
-    display: inline-block;
-    padding: 0 0.5rem;
-    font-size: 0.5rem;
-    vertical-align: middle;
-}
-.source-passage,
-.target-passage {
-    color: indianred;
-}
-.diff-btn {
-    display: inline-block;
-    padding: 0.3rem;
-    margin-bottom: 2px;
-    border: solid 1px #ddd;
-    cursor: pointer;
-    font-size: 90%;
-    text-decoration: none !important;
-}
-.diff-btn:hover {
-    color: #565656 !important;
-    background-color: #f8f8f8;
-}
-::v-deep .added {
-    color: maroon;
-    font-weight: 700;
-}
-::v-deep .removed {
-    color: seagreen;
-    font-weight: 700;
-    text-decoration: line-through;
-}
-</style>

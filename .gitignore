@@ -16,6 +16,8 @@ config/logins.txt
 # one in every chunk hash and in its HTML minification.
 web-app/dist/
 web-app/node_modules/
+topologic-web/dist/
+topologic-web/node_modules/
 
 # Runtime state — logs go to stdout in the container; these are the pre-migration files
 api_server/access.log

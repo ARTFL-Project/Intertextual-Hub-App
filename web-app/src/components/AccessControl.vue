@@ -1,83 +1,68 @@
 <template>
-    <b-container fluid>
+    <div class="container-fluid">
         <div id="access-control-container" class="mt-4">
-            <b-card
-                class="text-center mt-4 shadow"
-                title="Access Restricted by our data use agreement"
-                title-tag="h3"
-                sub-title="If you wish to gain access to this ressource, please get
-                        in touch by email at artfl@artfl.uchicago.edu"
-            >
-                <b-form
-                    @submit.prevent
-                    @reset="reset()"
-                    @keyup.enter="submit()"
-                    id="password-access"
-                    class="mt-4 p-4"
-                    style="text-align: justify"
-                >
-                    <h5 v-if="!accessDenied" class="mt-2 mb-3">
-                        If you have a username and password, please enter them here:
-                    </h5>
-                    <h5 class="text-danger" v-if="accessDenied">
-                        Your username or password don't match. Please try again.
-                    </h5>
-                    <b-row class="mb-3">
-                        <b-col cols="12" sm="6" md="5" lg="4">
-                            <b-input-group prepend="Username">
-                                <b-form-input v-model="accessInput.username"></b-form-input>
-                            </b-input-group>
-                        </b-col>
-                    </b-row>
-                    <b-row class="mb-3">
-                        <b-col cols="12" sm="6" md="5" lg="4">
-                            <b-input-group prepend="Password">
-                                <b-form-input v-model="accessInput.password"></b-form-input>
-                            </b-input-group>
-                        </b-col>
-                    </b-row>
-                    <b-row>
-                        <b-col cols="12">
-                            <b-button-group>
-                                <b-button @click="submit">Submit</b-button>
-                                <b-button type="reset" variant="danger" @click="reset">Reset</b-button>
-                            </b-button-group>
-                        </b-col>
-                    </b-row>
-                </b-form>
-            </b-card>
+            <section class="card text-center mt-4 shadow" aria-labelledby="access-title">
+                <div class="card-body">
+                    <h2 class="card-title h3" id="access-title">Access Restricted by our data use agreement</h2>
+                    <p class="card-subtitle h6 mb-2 text-body-secondary">
+                        If you wish to gain access to this resource, please get in touch by email at
+                        <a href="mailto:artfl@artfl.uchicago.edu">artfl@artfl.uchicago.edu</a>
+                    </p>
+                    <form id="password-access" class="mt-4 p-4 text-start" @submit.prevent="submit" @reset.prevent="reset">
+                        <h3 v-if="!accessDenied" class="h5 mt-2 mb-3">If you have a username and password, please enter them here:</h3>
+                        <div role="alert">
+                            <p class="h5 text-danger" v-if="accessDenied">Your username or password don't match. Please try again.</p>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-12 col-sm-6 col-md-5 col-lg-4">
+                                <div class="input-group">
+                                    <label class="input-group-text" for="access-username">Username</label>
+                                    <input id="access-username" class="form-control" type="text" autocomplete="username" v-model="username" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-12 col-sm-6 col-md-5 col-lg-4">
+                                <div class="input-group">
+                                    <label class="input-group-text" for="access-password">Password</label>
+                                    <input
+                                        id="access-password"
+                                        class="form-control"
+                                        type="password"
+                                        autocomplete="current-password"
+                                        v-model="password"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="submit" class="btn btn-secondary">Submit</button>
+                            <button type="reset" class="btn btn-outline-secondary">Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
         </div>
-    </b-container>
+    </div>
 </template>
-<script>
-export default {
-    name: "AccessControl",
-    props: ["authorized", "clientIp", "domainName"],
-    data() {
-        return {
-            accessInput: { username: "", password: "" },
-            accessDenied: false,
-        };
-    },
-    created() {},
-    methods: {
-        submit() {
-            this.$http
-                .post(`${this.$appConfig.apiServer}/intertextual-hub-api/login`, {
-                    username: this.accessInput.username,
-                    password: this.accessInput.password,
-                })
-                .then((response) => {
-                    if (response.data) {
-                        location.reload();
-                    } else {
-                        this.accessDenied = true;
-                    }
-                });
-        },
-        reset() {
-            this.accessInput = { username: "", password: "" };
-        },
-    },
-};
+
+<script setup>
+import { ref } from "vue";
+import { hubApi, http } from "@/api.js";
+
+const username = ref("");
+const password = ref("");
+const accessDenied = ref(false);
+
+function submit() {
+    http.post(hubApi("login"), { username: username.value, password: password.value }).then((response) => {
+        if (response.data) window.location.reload();
+        else accessDenied.value = true;
+    });
+}
+
+function reset() {
+    username.value = "";
+    password.value = "";
+}
 </script>

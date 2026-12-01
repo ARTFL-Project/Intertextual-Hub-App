@@ -9,6 +9,8 @@ data/
 # Build output and dependencies — the bundle is built in its own stage, from source.
 web-app/dist/
 web-app/node_modules/
+topologic-web/dist/
+topologic-web/node_modules/
 
 # Pre-migration runtime state
 api_server/*.log

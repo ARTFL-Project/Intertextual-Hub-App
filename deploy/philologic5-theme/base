@@ -1,0 +1,6 @@
+v5.2.12
+0b6a895a6017e0933b066a881b695ecabf348e52 app/src/components/AccessControl.vue
+f7f32b3064c63c089f6e822f84dd0c0f0b19760f app/package.json
+38a8aa53e396034095576282e45372533b5982ea app/package-lock.json
+215bf0b6d04e7314eb243513a3a3f9de51b9a698 app/tests/AccessControl.test.js
+fad78dc89e1382300c30e374b913ee917ea58e78 app/tests/Citations.test.js

@@ -16,7 +16,7 @@
     },
     "group_by_doc": ["hubeccofr", "Gldsmth18cfr", "hub18thcfrench"],
     "topologic": { "dbname": "combo150", "api": "https://<host>/topologic-api/" },
-    "philo_dbs": { "<db>": { "path": "/var/www/html/philologic/<db>/", "url": "https://<host>/philologic/<db>", "object_type": "doc" } },
+    "philo_dbs": { "<db>": { "path": "/var/www/html/philologic/<db>/", "object_type": "doc" } },
     "access_control": { "<db>": false },
-    "cookie_secret": "CHANGE-ME — signs the hub_session JWT; the deployed value is guessable"
+    "cookie_secret": "CHANGE-ME — signs the hub_session JWT"
 }

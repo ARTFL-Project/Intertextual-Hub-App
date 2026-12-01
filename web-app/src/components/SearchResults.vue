@@ -1,190 +1,122 @@
 <template>
     <div class="my-4">
-        <b-card class="shadow-sm mb-4" style="position: relative">
-            <span v-if="searchTerms">
-                Input terms:
-                <b
-                    v-if="binding == 'OR'"
-                    v-html="searchTerms.split(' ').join(`<tt style='font-size: 140%; font-weight: normal;'> OR </tt>`)"
-                ></b>
-                <b v-else>{{ searchTerms }}</b>
-            </span>
-            <span v-if="stemmed == 'yes'"><br />Input terms stemmed</span>
-            <br />Bibliographic search criteria:
-            <span v-if="author">
-                <b>Author:</b>
-                {{ author }}
-            </span>
-            <span v-if="title">
-                <b>Title:</b>
-                {{ title }}
-            </span>
-            <span v-if="date">
-                <b>Date:</b>
-                {{ date }}
-            </span>
-            <span v-if="!author && !title && !date">None</span>
-            <div v-if="loading" class="text-center" style="position: absolute; left: 0; right: 0; z-index: 10">
-                <b-spinner
-                    label="Loading..."
-                    style="width: 5rem; height: 5rem; color: rgba(143, 57, 49, 0.8)"
-                ></b-spinner>
-            </div>
-            <div class="mt-2" v-else>
-                <span v-if="docCount > 0">
-                    Number of documents
-                    <span v-if="searchTerms"
-                        >with {{ "this search term" | pluralize(searchTerms.split(" ").length) }}</span
-                    >:
-                    <b>{{ docCount }}</b>
-
-                    <span v-if="docCount > resultLimit">
-                        <br />
-                        Displaying first {{ resultLimit }} results: &nbsp;use search filters to narrow search results
-                        <span v-if="resultLimit != 500">or increase max results displayed</span>
-                    </span>
+        <h1 class="visually-hidden">Search results</h1>
+        <div class="card shadow-sm mb-4 position-relative">
+            <div class="card-body">
+                <span v-if="searchTerms">
+                    Input terms:
+                    <b v-if="binding == 'OR'" lang="fr"
+                        ><template v-for="(term, index) in searchTerms.split(' ')" :key="index"
+                            ><span v-if="index > 0" class="or-separator"> OR </span>{{ term }}</template
+                        ></b
+                    >
+                    <b v-else lang="fr">{{ searchTerms }}</b>
                 </span>
-                <span v-else>No results.</span>
+                <span v-if="stemmed == 'yes'"><br />Input terms stemmed</span>
+                <br />Bibliographic search criteria:
+                <span v-if="author"> <b>Author:</b> <span lang="fr">{{ author }}</span> </span>
+                <span v-if="title"> <b>Title:</b> <span lang="fr">{{ title }}</span> </span>
+                <span v-if="date"> <b>Date:</b> {{ date }} </span>
+                <span v-if="!author && !title && !date">None</span>
+                <div v-if="loading" class="text-center loading-overlay">
+                    <ProgressSpinner lg />
+                </div>
+                <div class="mt-2" role="status" v-else>
+                    <span v-if="docCount > 0">
+                        Number of documents
+                        <span v-if="searchTerms">with {{ pluralize("this search term", searchTerms.split(" ").length) }}</span>:
+                        <b>{{ docCount }}</b>
+                        <span v-if="docCount > resultLimit">
+                            <br />
+                            Displaying first {{ resultLimit }} results: &nbsp;use search filters to narrow search
+                            results
+                            <span v-if="resultLimit != 500">or increase max results displayed</span>
+                        </span>
+                    </span>
+                    <span v-else-if="results">No results.</span>
+                </div>
             </div>
-        </b-card>
-        <b-card class="position-relative mb-2 shadow-sm" v-for="(result, index) in results" :key="result.philo_id">
-            <span class="count">{{ index + 1 }}</span>
-            <citations :docPair="result" :philo-db="`${result.philo_db}`"></citations>
-            <span class="pl-2" v-if="!biblioQuery">(score: {{ result.score }})</span>
-            <p class="mt-2 text" v-if="!biblioQuery"></p>
-            <div v-if="biblioQuery && philoConfig[result.philo_db].object_type != 'doc'">
-                <b-button size="sm" variant="info" class="my-1" :id="`section${index}`" @click="toggleSections(index)">
-                    See all chapters or sections
-                </b-button>
-                <transition name="slide-fade">
-                    <ul v-if="sectionsDisplay[index]">
-                        <li v-for="section in result.sections" :key="section.philo_id">
-                            <citations :docPair="section" :philo-db="`${result.philo_db}`"></citations>
-                        </li>
-                    </ul>
-                </transition>
-            </div>
-        </b-card>
+        </div>
+        <ol class="list-unstyled result-list" v-if="results && results.length">
+            <li class="card position-relative mb-2 shadow-sm" v-for="(result, index) in results" :key="result.philo_id">
+                <div class="card-body">
+                    <span class="count" aria-hidden="true">{{ index + 1 }}</span>
+                    <span class="visually-hidden">Result {{ index + 1 }}:</span>
+                    <Citations :doc-pair="result" :philo-db="result.philo_db" />
+                    <span class="ps-2" v-if="!biblioQuery">(score: {{ result.score }})</span>
+                    <div v-if="biblioQuery && philoDbs[result.philo_db].object_type != 'doc'">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-secondary my-1"
+                            :aria-expanded="sectionsShown[index] ? 'true' : 'false'"
+                            :aria-controls="`sections-${index}`"
+                            @click="sectionsShown[index] = !sectionsShown[index]"
+                        >
+                            {{ sectionsShown[index] ? "Hide" : "See all chapters or sections" }}
+                        </button>
+                        <Transition name="slide-fade">
+                            <ul v-if="sectionsShown[index]" :id="`sections-${index}`" class="sections">
+                                <li v-for="section in result.sections" :key="section.philo_id">
+                                    <Citations :doc-pair="section" :philo-db="result.philo_db" />
+                                </li>
+                            </ul>
+                        </Transition>
+                    </div>
+                </div>
+            </li>
+        </ol>
     </div>
 </template>
-<script>
-import Citations from "./Citations";
-import { EventBus } from "../main.js";
 
-export default {
-    name: "SearchResults",
-    components: {
-        Citations,
-    },
-    data() {
-        return {
-            searchTerms: this.$route.query.words,
-            biblioQuery: false,
-            title: this.$route.query.title,
-            author: this.$route.query.author,
+<script setup>
+import { computed, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { hubApi, http } from "@/api.js";
+import { usePageTitle } from "@/composables/usePageTitle.js";
+import { philoDbs } from "@/config.js";
+import { hideForms } from "@/state.js";
+import { paramsToUrlString, pluralize } from "@/utils.js";
+import Citations from "./Citations.vue";
+import ProgressSpinner from "./ProgressSpinner.vue";
 
-            philoConfig: this.$appConfig.philoDBs,
-            results: null,
-            docCount: null,
-            sectionsDisplay: [],
-            loading: false,
-            resultLimit: parseInt(this.$route.query.limit),
-        };
-    },
-    computed: {
-        date() {
-            if (this.$route.query.date) {
-                return this.$route.query.date.replace(/<=>/, "-");
-            }
-            return null;
-        },
-        binding() {
-            return this.$route.query.binding;
-        },
-        stemmed() {
-            return this.$route.query.stemmed;
-        },
-    },
-    created() {
-        if (!("words" in this.$route.query)) {
-            this.biblioQuery = true;
-        }
-        this.fetchResults();
-    },
-    watch: {
-        $route: "updateResults",
-    },
-    methods: {
-        fetchResults() {
-            EventBus.$emit("hideForms");
-            this.results = null;
-            this.loading = true;
-            this.$http
-                .get(
-                    `${this.$appConfig.apiServer}/intertextual-hub-api/search_texts?${this.paramsToUrlString(
-                        this.$route.query
-                    )}`
-                )
-                .then((response) => {
-                    this.loading = false;
-                    this.results = response.data.results;
-                    this.sectionsDisplay = this.results.map(() => {
-                        return false;
-                    });
-                    this.docCount = response.data.doc_count;
-                });
-        },
-        updateResults() {
-            this.searchTerms = this.$route.query.words;
-            this.title = this.$route.query.title;
-            this.author = this.$route.query.author;
-            this.results = null;
-            this.docCount = null;
-            if (!("words" in this.$route.query)) {
-                this.biblioQuery = true;
-            } else {
-                this.biblioQuery = false;
-            }
-            this.resultLimit = this.$route.query.limit;
-            this.fetchResults();
-        },
-        toggleSections(index) {
-            if (!this.sectionsDisplay[index]) {
-                this.$set(this.sectionsDisplay, index, true);
-                document.getElementById(`section${index}`).innerText = "Hide";
-            } else {
-                this.$set(this.sectionsDisplay, index, false);
-                document.getElementById(`section${index}`).innerText = "See all chapters or sections";
-            }
-        },
-    },
-};
+const route = useRoute();
+const results = ref(null);
+const docCount = ref(null);
+const loading = ref(false);
+const sectionsShown = ref([]);
+
+const searchTerms = computed(() => route.query.words);
+const author = computed(() => route.query.author);
+const title = computed(() => route.query.title);
+const binding = computed(() => route.query.binding);
+const stemmed = computed(() => route.query.stemmed);
+const biblioQuery = computed(() => !("words" in route.query));
+const resultLimit = computed(() => Number(route.query.limit));
+const date = computed(() => (route.query.date ? route.query.date.replace(/<=>/, "-") : null));
+
+usePageTitle(() => [searchTerms.value || author.value || title.value, "Search results"]);
+
+let request = 0;
+function fetchResults() {
+    hideForms();
+    const current = ++request;
+    results.value = null;
+    docCount.value = null;
+    loading.value = true;
+    http.get(hubApi(`search_texts?${paramsToUrlString(route.query)}`))
+        .then((response) => {
+            if (current != request) return;
+            results.value = response.data.results;
+            sectionsShown.value = results.value.map(() => false);
+            docCount.value = response.data.doc_count;
+        })
+        .catch(() => {
+            if (current == request) results.value = [];
+        })
+        .finally(() => {
+            if (current == request) loading.value = false;
+        });
+}
+
+watch(() => route.fullPath, () => route.name == "Search" && fetchResults(), { immediate: true });
 </script>
-<style scoped>
-.count {
-    position: absolute;
-    top: 0;
-    left: 0;
-    padding: 0 0.25rem;
-    border: #ddd solid 1px;
-    border-width: 0 1px 1px 0;
-    font-size: 0.8rem;
-}
-::v-deep .text b {
-    color: indianred;
-}
-.text {
-    line-height: 1.5rem;
-}
-.slide-fade-enter-active {
-    transition: all 0.3s ease-out;
-}
-.slide-fade-leave-active {
-    transition: all 0.3s ease-out;
-}
-.slide-fade-enter, .slide-fade-leave-to
-/* .slide-fade-leave-active below version 2.1.8 */ {
-    transform: translateY(-30px);
-    opacity: 0;
-}
-</style>

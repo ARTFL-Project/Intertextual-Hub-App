@@ -1,0 +1,39 @@
+#!/opt/venv/bin/python
+"""The container's healthcheck, four tiers through Apache, each failing when its data is missing, not only when its port
+is shut: the Hub API and PostgreSQL; TopoLogic and PostgreSQL; PhiloLogic 5, a text and a search (which writes the
+hitlist tmpfs); and the licensed corpora's gate, which must refuse a client without a session even when it claims to be
+local. A gate that opens after a rebuild fails the healthcheck, and the weekly loop rolls back."""
+import json
+import sys
+import urllib.error
+import urllib.request
+
+BASE = "http://127.0.0.1:8000"
+
+
+def get(path, headers=None):
+    with urllib.request.urlopen(urllib.request.Request(BASE + path, headers=headers or {}), timeout=15) as response:
+        return response.read()
+
+
+def refused(path):
+    try:
+        get(path, {"X-Forwarded-For": "127.0.0.1"})
+    except urllib.error.HTTPError as error:
+        return error.code == 403
+    return False
+
+
+try:
+    healthy = (
+        b"passageid" in get("/intertextual-hub-api/retrieve_passages/Gldsmth18cfr2410000hub18thcfrench24110000")
+        and b"distributions_over_time" in get("/topologic-api/get_time_distributions/combo150/")
+        and b'"philo_id"' in get("/philologic/frc/reports/navigation.py?philo_id=269%201")
+        and bool(json.loads(get("/philologic/marat/reports/concordance.py?q=peuple&results_per_page=1")).get("results"))
+        and refused("/philologic/Gldsmth18cfr/reports/navigation.py?philo_id=1%201")
+        and refused("/philologic/hubeccofr/reports/navigation.py?philo_id=1%201")
+    )
+except Exception as error:  # noqa: BLE001
+    print("healthcheck:", error, file=sys.stderr)
+    healthy = False
+sys.exit(0 if healthy else 1)

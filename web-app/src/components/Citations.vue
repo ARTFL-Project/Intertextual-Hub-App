@@ -1,97 +1,37 @@
 <template>
-    <span>
-        <span v-for="(citation, citeIndex) in citations" :key="citeIndex" :style="citation.style">
-            <span v-if="citation.link">
-                <b-button href="#" tabindex="0" class="link d-inline" :id="`${philoDb}_${philoId}-${index}`">{{
-                    citation.field || "Unnamed section"
-                }}</b-button>
-                <doc-link :target="`${philoDb}_${philoId}-${index}`" :philo-db="philoDb" :philo-id="philoId"></doc-link>
-            </span>
-            <span v-else>{{ citation.field }}</span>
-            <span
-                class="separator"
-                v-if="(citation.field.length > 0 || citation.link) && citeIndex != citations.length - 1"
-                >&#9679;</span
-            >
+    <span class="citation">
+        <span v-for="(part, index) in parts" :key="index" :style="part.style">
+            <PopoverMenu v-if="part.link" trigger-class="citation-link">
+                <template #trigger
+                    ><span v-if="part.field" lang="fr">{{ part.field }}</span
+                    ><template v-else>Unnamed section</template></template
+                >
+                <template #title>Choose between:</template>
+                <li class="list-group-item px-2 py-2">
+                    <router-link :to="readLink(philoDb, philoId)">Read document</router-link>
+                </li>
+                <li class="list-group-item px-2 py-2">
+                    <router-link :to="topicLink(philoDb, philoId)">Explore topic distribution</router-link>
+                </li>
+            </PopoverMenu>
+            <span v-else lang="fr">{{ part.field }}</span>
+            <span class="separator" v-if="part.separator" aria-hidden="true">&#9679;</span>
         </span>
     </span>
 </template>
-<script>
-import DocLink from "./DocLink";
 
-export default {
-    name: "Citations",
-    components: {
-        DocLink,
-    },
-    props: ["philoDb", "docPair", "direction", "index", "nolink"],
-    data() {
-        return {
-            fields: this.$appConfig.philoDBs[this.philoDb].citation_fields,
-            objectLevel: this.$appConfig.philoDBs[this.philoDb].object_type,
-        };
-    },
-    computed: {
-        fieldPrefix() {
-            if (this.direction && typeof this.direction != "undefined") {
-                return `${this.direction}_`;
-            }
-            return "";
-        },
-        philoId() {
-            return this.docPair[`${this.fieldPrefix}philo_id`];
-        },
-        citations() {
-            let citations = [];
-            let noDate = true;
-            for (let field of this.fields) {
-                let style = this.$appConfig.styles[field];
-                let fieldValue = this.docPair[`${this.fieldPrefix}${field}`];
-                if (typeof fieldValue != "undefined") {
-                    if (field === "date" && fieldValue.endsWith("-01-01")) {
-                        fieldValue = fieldValue.replace(/-01-01/, "");
-                    }
-                    if (field == "date") {
-                        noDate = false;
-                    }
+<script setup>
+import { computed } from "vue";
+import { citationParts, readLink, topicLink } from "@/utils.js";
+import PopoverMenu from "./PopoverMenu.vue";
 
-                    let link = false;
-                    if (typeof this.nolink == "undefined") {
-                        if (this.objectLevel == "doc" && field == "title") {
-                            link = true;
-                        } else if (this.objectLevel == "div1" && field == "head") {
-                            link = true;
-                        } else if (this.objectLevel == "div2" && field == "head") {
-                            link = true;
-                        }
-                    }
+const props = defineProps({
+    docPair: { type: Object, required: true },
+    philoDb: { type: String, required: true },
+    direction: { type: String, default: "" },
+    nolink: { type: Boolean, default: false },
+});
 
-                    citations.push({
-                        field: fieldValue,
-                        style: style,
-                        link: link,
-                    });
-                }
-            }
-            if (noDate) {
-                if (typeof this.docPair.year != "undefined") {
-                    citations.push({
-                        field: this.docPair.year,
-                        style: this.$appConfig.styles.date,
-                        link: "",
-                    });
-                }
-            }
-            return citations;
-        },
-    },
-    methods: {},
-};
+const parts = computed(() => citationParts(props.docPair, props.philoDb, props));
+const philoId = computed(() => props.docPair[`${props.direction ? `${props.direction}_` : ""}philo_id`] || "");
 </script>
-<style scoped>
-.separator {
-    display: inline-block;
-    margin: 0 0.3rem;
-    font-style: initial;
-}
-</style>

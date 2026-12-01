@@ -1,0 +1,815 @@
+@use "pl5/theme.module.scss" as theme;
+@use "hub/reader";
+
+// PL5's App.vue globals. PL5 sets body text to #000; Bootstrap 5.3's components read the variable.
+
+:root {
+    --bs-body-color: #000;
+    --bs-font-sans-serif: "Source Serif 4", serif;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+#main {
+    flex: 1 0 auto;
+    margin-bottom: 2rem;
+}
+
+a {
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-radius: 2px;
+}
+
+a:hover,
+a:focus {
+    background-color: rgba(theme.$link-color, 0.08);
+    box-shadow: 0 0 0 3px rgba(theme.$link-color, 0.1);
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+a:focus-visible {
+    outline: 2px solid theme.$link-color;
+    outline-offset: 2px;
+}
+
+.btn:focus-visible {
+    outline: 2px solid theme.$link-color !important;
+    outline-offset: 2px !important;
+}
+
+.btn-link:hover,
+.btn-link:focus {
+    background-color: rgba(theme.$link-color, 0.08);
+    box-shadow: 0 0 0 3px rgba(theme.$link-color, 0.1);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: rgba(theme.$link-color, 0.15) !important;
+    color: #000;
+}
+
+.modal-backdrop {
+    opacity: 0.7;
+}
+
+body,
+.btn,
+select,
+.input-group-text,
+input,
+.card,
+.modal-content {
+    font-size: 16px !important;
+    color: #000;
+}
+
+input,
+.form-select,
+.form-control {
+    border-color: #888 !important;
+}
+
+// Production's row spacing (Bootstrap 4's): table cells, list rows and cards
+
+.table > :not(caption) > * > * {
+    padding: 0.75rem;
+}
+
+.list-group {
+    --bs-list-group-item-padding-x: 1.25rem;
+    --bs-list-group-item-padding-y: 0.75rem;
+}
+
+.card {
+    --bs-card-spacer-x: 1.25rem;
+    --bs-card-spacer-y: 1.25rem;
+    --bs-card-cap-padding-x: 1.25rem;
+    --bs-card-cap-padding-y: 0.75rem;
+}
+
+.card-header,
+.card-header > :is(h1, h2, h3, h4, h5, h6) {
+    line-height: 1.5;
+}
+
+::placeholder {
+    color: #6c757d !important;
+    opacity: 1;
+}
+
+input:focus,
+.form-control:focus {
+    border-color: theme.$button-color !important;
+    outline: 2px solid theme.$button-color !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+
+// PL5's interface rules with the text's face, as the themed PL5 client and TopoLogic have them
+body,
+.btn,
+select,
+.custom-control-label,
+.custom-control,
+.input-group-text,
+.number,
+input {
+    font-family: "Source Serif 4", serif !important;
+}
+
+.text,
+.text-view {
+    font-family: "Source Serif 4", serif !important;
+}
+
+.text {
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.text-justify {
+    text-align: justify;
+}
+
+// Header band
+
+header nav.navbar {
+    flex-wrap: wrap !important;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+}
+
+.header-main {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+}
+
+.top-links {
+    font-variant: small-caps;
+    white-space: nowrap;
+}
+
+.right-links {
+    justify-self: end;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    font-size: clamp(1.15rem, 2.5vw, 1.6rem) !important;
+    font-variant: small-caps;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.2;
+    margin: 0;
+}
+
+nav.navbar a {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+}
+
+nav.navbar a:hover,
+nav.navbar a:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    text-decoration: underline dotted !important;
+}
+
+nav.navbar a:focus-visible,
+nav.navbar button:focus-visible,
+footer.footer-bar a:focus-visible {
+    outline: 2px solid theme.$focus-on-dark-color !important;
+    outline-offset: 2px !important;
+}
+
+@media (max-width: 991.98px) {
+    .header-main {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .navbar-toggler {
+        order: 0;
+    }
+
+    .navbar-brand {
+        order: 1;
+        flex-grow: 1;
+    }
+
+    #hub-nav-links {
+        order: 2;
+        flex-basis: 100%;
+    }
+}
+
+.skip-link:focus {
+    position: absolute;
+    z-index: 1100;
+    top: 0.25rem;
+    left: 0.25rem;
+    padding: 0.5rem 1rem;
+    background-color: #fff;
+    border: 2px solid theme.$link-color;
+}
+
+// The five module tabs, as PL5's report switcher
+
+#main-tabs {
+    position: relative;
+    z-index: 60;
+}
+
+.module-switch {
+    flex-wrap: wrap;
+}
+
+.module-switch .btn {
+    flex: 1 1 auto;
+    font-variant: small-caps;
+    font-size: 1.05rem !important;
+    padding: 0.5rem 0.75rem;
+}
+
+.module-panels {
+    position: relative;
+}
+
+.module-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 50;
+}
+
+.module-panels.in-flow .module-panel {
+    position: relative;
+}
+
+.module-panel > div > .card,
+.module-panel > .card {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    border-radius: 0;
+}
+
+#show {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    padding: 0.5rem;
+    font-weight: 600;
+    font-size: 0.9rem !important;
+    color: #111 !important;
+}
+
+#main-content {
+    margin-top: 3rem;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+.collections-list {
+    width: fit-content;
+    max-width: 100%;
+}
+
+.neh-seal {
+    margin-top: 3rem;
+    text-align: center;
+    font-variant: small-caps;
+}
+
+.neh-seal a {
+    display: inline-block;
+}
+
+.screencast-note {
+    font-weight: 400;
+    font-size: 0.9rem;
+}
+
+// Footer band
+
+.footer-bar {
+    margin-top: auto;
+    padding: 0.5rem 1.25rem;
+}
+
+.footer-bar a {
+    text-decoration: none;
+}
+
+.footer-bar a:hover,
+.footer-bar a:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+// Motion
+
+.slide-fade-enter-active,
+.slide-fade-leave-active {
+    transition: all 0.3s ease-out;
+}
+
+.slide-fade-enter-from,
+.slide-fade-leave-to {
+    transform: translateY(-30px);
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+// Shared widgets
+
+.citation-link,
+.word-link {
+    color: theme.$link-color;
+    cursor: pointer;
+}
+
+.word-link {
+    display: inline-block;
+}
+
+.citation .separator {
+    display: inline-block;
+    margin: 0 0.3rem;
+    font-style: initial;
+}
+
+.hub-popover-menu {
+    z-index: 1070;
+    max-width: 350px;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    color: #000;
+    font-size: 14px;
+    font-weight: 400;
+    font-style: normal;
+    text-align: left;
+}
+
+.hub-popover-menu .popover-header {
+    color: #000;
+}
+
+.hub-popover-menu .popover-header {
+    font-variant: small-caps;
+    font-size: 1rem;
+}
+
+.hub-popover-menu .list-group-item {
+    padding: 0.5rem 0.75rem;
+}
+
+.progress-spinner {
+    color: theme.$link-color;
+}
+
+.spinner-large {
+    width: 4rem;
+    height: 4rem;
+    border-width: 0.25em;
+}
+
+.loading-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 10;
+}
+
+.count {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0 0.25rem;
+    border: #ddd solid 1px;
+    border-width: 0 1px 1px 0;
+    font-size: 0.8rem;
+}
+
+.hub-table th {
+    vertical-align: middle;
+}
+
+.sort-button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+}
+
+.sort-button:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px;
+}
+
+.clickable-row {
+    cursor: pointer;
+}
+
+.hub-tabs .nav-tabs {
+    border-bottom-width: 0;
+}
+
+.hub-tabs .nav-link {
+    background-color: theme.$button-color;
+    border-color: theme.$button-color;
+    border-bottom: 1px solid #dee2e6;
+    color: #fff !important;
+}
+
+.hub-tabs .nav-link.active {
+    color: theme.$link-color !important;
+    border-bottom-color: transparent !important;
+    background-color: #fff;
+}
+
+.hub-tabs .nav-link:disabled {
+    background-color: #e9ecef;
+    border-color: #dee2e6;
+    color: #495057 !important;
+}
+
+.hub-tabs .tab-content-panel:focus-visible {
+    outline: 2px solid theme.$button-color;
+    outline-offset: -2px;
+}
+
+// Search and retrieval
+
+.topic-menu {
+    max-height: 300px;
+    overflow-y: auto;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+}
+
+.topic-menu .dropdown-item,
+.dropdown-item {
+    white-space: normal;
+    padding: 0.25rem 1rem;
+}
+
+.date-field .range-part {
+    width: auto;
+    flex: 0 1 12rem;
+    margin-left: 0.75rem;
+}
+
+.date-field .range-part .input-group-text {
+    border-radius: 0.375rem 0 0 0.375rem;
+}
+
+.limit-field legend {
+    float: left;
+    width: auto;
+    margin: 0;
+    border-radius: 0.375rem 0 0 0.375rem;
+    font-size: 16px;
+}
+
+.limit-field .btn-group .btn:first-of-type {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.or-separator {
+    font-family: monospace;
+    font-size: 140%;
+    font-weight: normal;
+}
+
+.result-list .card-body {
+    padding: 1.25rem;
+}
+
+.panel-close {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1rem;
+}
+
+.word-input-group {
+    max-width: 26rem;
+}
+
+// Topics
+
+.topic-table-card {
+    background-color: #fff;
+}
+
+.word-sim {
+    font-size: 90%;
+}
+
+.topic-name {
+    min-width: 80px;
+    white-space: nowrap;
+}
+
+.frequency-td {
+    position: relative;
+    min-width: 230px;
+}
+
+.frequency-cell .frequency-value {
+    position: relative;
+    z-index: 1;
+    color: theme.$link-color;
+}
+
+.frequency-cell .frequency-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    padding: 0.5rem;
+    background-color: rgba(theme.$button-color, 0.2);
+    background-clip: content-box;
+}
+
+.word-weights li {
+    list-style: none;
+}
+
+.word-weight {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    line-height: 1.75rem;
+    margin-bottom: 0.5rem;
+    padding: 0 0.25rem;
+    color: #000 !important;
+}
+
+.word-weight .frequency-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background-color: rgba(theme.$button-color, 0.18);
+}
+
+.word-weight .word,
+.word-weight .frequency-value {
+    position: relative;
+    z-index: 1;
+}
+
+.word-weight:hover .frequency-bar,
+.word-weight:focus .frequency-bar {
+    background-color: rgba(theme.$button-color, 0.32);
+}
+
+.word-weight:hover .word {
+    color: theme.$link-color;
+}
+
+.topic-legend-list .topic {
+    font-size: 80%;
+    padding: 0.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.topic-legend-list a {
+    color: #000 !important;
+}
+
+.topic-legend {
+    vertical-align: middle;
+    margin-right: 0.25rem;
+}
+
+.doc-loading {
+    left: 0;
+    right: 0;
+    top: 4rem;
+    z-index: 1;
+}
+
+.chart-box {
+    position: relative;
+}
+
+.chart-box canvas:focus-visible {
+    outline: 2px solid theme.$button-color;
+    outline-offset: 2px;
+}
+
+#word-cloud {
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+}
+
+#word-cloud .cloud-word {
+    padding: 5px;
+}
+
+.word-cloud {
+    text-align: center;
+}
+
+.info-tip {
+    position: relative;
+    color: #fff !important;
+    line-height: 1;
+}
+
+.info-tip:hover,
+.info-tip:focus {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.card-header .info-tip:focus-visible {
+    outline: 2px solid #fff !important;
+}
+
+.info-tip-text {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1080;
+    width: 260px;
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    background-color: #000;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+}
+
+// Text reuse
+
+.pair-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "citations" "toggle";
+}
+
+.pair-heading {
+    grid-area: heading;
+}
+
+.pair-citations {
+    grid-area: citations;
+}
+
+.pair-toggle {
+    grid-area: toggle;
+}
+
+.pair-source {
+    border-bottom: solid 1px #ddd;
+}
+
+@media (min-width: 576px) {
+    .pair-grid {
+        grid-template-columns: 25% minmax(0, 1fr);
+        grid-template-areas: "heading citations" "toggle citations";
+    }
+
+    .pair-heading {
+        align-self: end;
+    }
+
+    .pair-toggle {
+        align-self: start;
+    }
+
+    .pair-citations {
+        border-left: solid 1px #ddd;
+    }
+}
+
+@media (min-width: 992px) {
+    .pair-grid {
+        grid-template-columns: 16.6667% minmax(0, 1fr);
+    }
+}
+
+.pair-passages {
+    border-top: solid 1px #ddd;
+}
+
+@media (min-width: 768px) {
+    .pair-target-column {
+        border-left: 1px solid #dee2e6;
+    }
+
+    .reuse-target-column {
+        border-left: 1px solid #dee2e6;
+    }
+}
+
+.reuse-legend {
+    float: none;
+    width: 100%;
+    font-size: 1rem;
+}
+
+.source-passage,
+.target-passage {
+    color: theme.$passage-color;
+}
+
+// Production's seagreen and maroon; seagreen (4.3:1 on white) darkened to 4.6:1 for 1.4.3
+.removed {
+    color: #2c8553;
+    font-weight: 700;
+    text-decoration: line-through;
+}
+
+.added {
+    color: maroon;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.diff-btn {
+    display: inline-block;
+    padding: 0.3rem;
+    margin-bottom: 2px;
+    border: solid 1px #ddd;
+    background-color: #fff;
+    color: theme.$link-color;
+    font-size: 90%;
+}
+
+.diff-btn:hover {
+    background-color: #f8f8f8;
+}
+
+.diff-loading {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.alert a {
+    text-decoration: underline;
+}
+
+.date-field .range-parts {
+    flex: 1 1 auto;
+    gap: 0.5rem 0;
+}
+
+.limit-field::after {
+    content: "";
+    display: block;
+    clear: both;
+}
+
+// Pagination in PL5's colours (Bootstrap's blue active page under PL5's forced link colour was 1.5:1)
+
+.pagination {
+    --bs-pagination-color: #{theme.$link-color};
+    --bs-pagination-hover-color: #{theme.$link-color};
+    --bs-pagination-focus-color: #{theme.$link-color};
+    --bs-pagination-active-bg: #{theme.$button-color};
+    --bs-pagination-active-border-color: #{theme.$button-color};
+    --bs-pagination-focus-box-shadow: none;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: theme.$button-color;
+    border-color: theme.$button-color;
+    color: #fff !important;
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #595959 !important;
+}

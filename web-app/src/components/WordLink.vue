@@ -1,67 +1,40 @@
 <template>
-    <span class="d-inline-block">
-        <a class="word-link" :id="target" href="" @click.prevent>{{ word }}</a>
-        <b-popover :target="`${target}`" triggers="focus" placement="top">
-            <template v-slot:title>
-                <span style="font-variant: small-caps">{{ word }}</span>
-            </template>
-            <b-list-group flush>
-                <b-list-group-item v-if="extraLink">
-                    <router-link :to="extraLink.link" v-html="extraLink.text"></router-link>
-                </b-list-group-item>
-                <b-list-group-item>
-                    <router-link :to="`/word/${word}`">Explore usage in corpus</router-link>
-                </b-list-group-item>
-                <b-list-group-item>
-                    <a :href="link" target="_blank" v-if="metadata && philoUrl">See all occurrences in document</a>
-                    <router-link :to="`/search?words=${word}`" v-else>Find most relevant documents</router-link>
-                </b-list-group-item>
-            </b-list-group>
-        </b-popover>
-    </span>
+    <PopoverMenu trigger-class="word-link" :trigger-attrs="weightLabel" class="d-inline-block">
+        <template #trigger><span lang="fr">{{ word }}</span></template>
+        <template #title><span lang="fr">{{ word }}</span></template>
+        <li class="list-group-item" v-if="extraLink">
+            <router-link :to="extraLink.link">
+                <template v-for="(piece, index) in extraLink.text" :key="index"
+                    ><b v-if="piece.bold" lang="fr">{{ piece.text }}</b
+                    ><template v-else>{{ piece.text }}</template></template
+                >
+            </router-link>
+        </li>
+        <li class="list-group-item">
+            <router-link :to="`/word/${word}`">Explore usage in corpus</router-link>
+        </li>
+        <li class="list-group-item">
+            <a :href="concordanceLink(word, metadata)" target="_blank" rel="noopener" v-if="metadata">
+                See all occurrences in document
+            </a>
+            <router-link :to="`/search?words=${word}`" v-else>Find most relevant documents</router-link>
+        </li>
+    </PopoverMenu>
 </template>
-<script>
-export default {
-    name: "WordLink",
-    props: ["target", "metadata", "word", "extraLink"],
-    data() {
-        return {
-            philoUrl: null,
-        };
-    },
-    created() {
-        if (this.metadata) {
-            this.philoUrl = this.$appConfig.philoDBs[this.metadata.philo_db].url;
-        }
-    },
-    computed: {
-        link: function () {
-            let params = { q: `${this.word}.*` };
-            if (this.metadata.author.length) {
-                params.author = `"${this.metadata.author}"`;
-            }
-            if (this.metadata.title.length) {
-                params.title = `"${this.metadata.title}"`;
-            }
-            if (this.metadata.head.length) {
-                params.head = `"${this.metadata.head}"`;
-            }
-            if (this.metadata.philo_type == "doc") {
-                return `${this.philoUrl}/query?report=concordance&${this.paramsToUrlString(params)}`;
-            }
-            return `${this.philoUrl}/query?report=concordance&${this.paramsToUrlString(params)}`;
-        },
-    },
-};
+
+<script setup>
+import { computed } from "vue";
+import { concordanceLink } from "@/utils.js";
+import PopoverMenu from "./PopoverMenu.vue";
+
+const props = defineProps({
+    word: { type: String, required: true },
+    metadata: { type: Object, default: null },
+    extraLink: { type: Object, default: null },
+    weight: { type: [String, Number], default: null },
+});
+
+const weightLabel = computed(() =>
+    props.weight == null ? {} : { title: `weight ${props.weight}`, "aria-label": `${props.word}, weight ${props.weight}` }
+);
 </script>
-<style lang="scss" scoped>
-@import "../assets/theme.scss";
-@import "~bootstrap/scss/bootstrap.scss";
-@import "~bootstrap-vue/src/index.scss";
-.word-link {
-    color: $link-color;
-    cursor: pointer;
-    display: inline-block;
-    text-decoration: none;
-}
-</style>

@@ -1,0 +1,478 @@
+@use "pl5/theme.module.scss" as theme;
+
+:root {
+    --bs-body-color: #000;
+    --bs-font-sans-serif: "Source Serif 4", serif;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+#main {
+    flex: 1 0 auto;
+    margin: 1.5rem 0 2rem;
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+// PL5's interface rules with the text's face, as the Hub and the themed PL5 client have them
+body,
+.btn,
+select,
+.custom-control-label,
+.custom-control,
+.input-group-text,
+.number,
+input {
+    font-family: "Source Serif 4", serif !important;
+}
+
+a {
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-radius: 2px;
+}
+
+a:hover,
+a:focus {
+    background-color: rgba(theme.$link-color, 0.08);
+    box-shadow: 0 0 0 3px rgba(theme.$link-color, 0.1);
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+a:focus-visible {
+    outline: 2px solid theme.$link-color;
+    outline-offset: 2px;
+}
+
+.btn:focus-visible {
+    outline: 2px solid theme.$link-color !important;
+    outline-offset: 2px !important;
+}
+
+.btn-link:hover,
+.btn-link:focus {
+    background-color: rgba(theme.$link-color, 0.08);
+    box-shadow: 0 0 0 3px rgba(theme.$link-color, 0.1);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: rgba(theme.$link-color, 0.15) !important;
+    color: #000;
+}
+
+body,
+.btn,
+select,
+.input-group-text,
+input,
+.card {
+    font-size: 16px !important;
+    color: #000;
+}
+
+input,
+.form-control {
+    border-color: #888 !important;
+}
+
+// Production's row spacing (Bootstrap 4's): table cells, list rows and cards
+
+.table > :not(caption) > * > * {
+    padding: 0.75rem;
+}
+
+.list-group {
+    --bs-list-group-item-padding-x: 1.25rem;
+    --bs-list-group-item-padding-y: 0.75rem;
+}
+
+.card {
+    --bs-card-spacer-x: 1.25rem;
+    --bs-card-spacer-y: 1.25rem;
+    --bs-card-cap-padding-x: 1.25rem;
+    --bs-card-cap-padding-y: 0.75rem;
+}
+
+.card-header,
+.card-header > :is(h1, h2, h3, h4, h5, h6) {
+    line-height: 1.5;
+}
+
+::placeholder {
+    color: #6c757d !important;
+    opacity: 1;
+}
+
+input:focus,
+.form-control:focus {
+    border-color: theme.$button-color !important;
+    outline: 2px solid theme.$button-color !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+
+// Header band
+
+.navbar-brand {
+    font-weight: 700;
+    font-variant: small-caps;
+    font-size: 1.4rem !important;
+}
+
+nav.navbar .nav-link {
+    color: #fff !important;
+    font-variant: small-caps;
+}
+
+nav.navbar a,
+nav.navbar .nav-link {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+}
+
+nav.navbar a:hover,
+nav.navbar a:focus,
+nav.navbar .nav-link:hover,
+nav.navbar .nav-link:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    text-decoration: underline dotted !important;
+}
+
+nav.navbar a:focus-visible,
+nav.navbar button:focus-visible,
+footer.footer-bar a:focus-visible {
+    outline: 2px solid theme.$focus-on-dark-color !important;
+    outline-offset: 2px !important;
+}
+
+nav.navbar .btn-secondary:focus-visible {
+    outline-color: theme.$focus-on-dark-color !important;
+}
+
+.topic-menu {
+    max-height: 440px;
+    overflow-y: auto;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+}
+
+.topic-menu .dropdown-item {
+    color: #000 !important;
+    white-space: normal;
+    padding: 0.25rem 1rem;
+}
+
+.topic-menu .dropdown-item:hover,
+.topic-menu .dropdown-item:focus {
+    text-decoration: none !important;
+}
+
+.skip-link:focus {
+    position: absolute;
+    z-index: 1100;
+    top: 0.25rem;
+    left: 0.25rem;
+    padding: 0.5rem 1rem;
+    background-color: #fff;
+    border: 2px solid theme.$link-color;
+}
+
+// Footer band
+
+.footer-bar {
+    margin-top: auto;
+    padding: 0.5rem 1.25rem;
+}
+
+.footer-bar a:hover,
+.footer-bar a:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+// Shared widgets (from web-app's hub.scss)
+
+.word-link {
+    display: inline-block;
+    color: theme.$link-color;
+    cursor: pointer;
+}
+
+.citation .separator {
+    display: inline-block;
+    margin: 0 0.25rem;
+    font-style: italic;
+}
+
+.hub-popover-menu {
+    z-index: 1070;
+    max-width: 350px;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    color: #000;
+    font-size: 14px;
+    font-weight: 400;
+    font-style: normal;
+    text-align: left;
+}
+
+.hub-popover-menu .popover-header {
+    color: #000;
+    font-variant: small-caps;
+    font-size: 1rem;
+}
+
+.hub-popover-menu .list-group-item {
+    padding: 0.5rem 0.75rem;
+}
+
+.progress-spinner {
+    color: theme.$link-color;
+}
+
+.spinner-large {
+    width: 4rem;
+    height: 4rem;
+    border-width: 0.25em;
+}
+
+.loading-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 10;
+}
+
+.field-loading {
+    margin-top: 200px;
+}
+
+.hub-table th {
+    vertical-align: middle;
+}
+
+.sort-button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+}
+
+.sort-button:focus-visible {
+    outline: 2px solid #fff !important;
+    outline-offset: 2px;
+}
+
+.clickable-row {
+    cursor: pointer;
+}
+
+// Topics
+
+.word-sim {
+    font-size: 90%;
+}
+
+.topic-name {
+    min-width: 80px;
+    white-space: nowrap;
+}
+
+.frequency-td {
+    position: relative;
+    min-width: 230px;
+}
+
+.frequency-cell .frequency-value {
+    position: relative;
+    z-index: 1;
+}
+
+.frequency-cell .frequency-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    padding: 0.5rem;
+    background-color: rgba(theme.$button-color, 0.2);
+    background-clip: content-box;
+}
+
+.word-weights li {
+    list-style: none;
+}
+
+.word-weight {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    line-height: 1.75rem;
+    margin-bottom: 0.5rem;
+    padding: 0 0.25rem;
+    color: #000 !important;
+}
+
+.word-weight .frequency-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background-color: rgba(theme.$button-color, 0.18);
+}
+
+.word-weight .word,
+.word-weight .frequency-value {
+    position: relative;
+    z-index: 1;
+}
+
+.word-weight:hover .frequency-bar,
+.word-weight:focus .frequency-bar {
+    background-color: rgba(theme.$button-color, 0.32);
+}
+
+.word-weight:hover .word {
+    font-weight: 600;
+}
+
+.topic-legend-list .topic {
+    font-size: 80%;
+    padding: 0.25rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.topic-legend-list a {
+    color: #000 !important;
+}
+
+.topic-legend {
+    vertical-align: middle;
+    margin-right: 0.25rem;
+}
+
+.doc-loading {
+    left: 0;
+    right: 0;
+    top: 4rem;
+    z-index: 1;
+}
+
+.chart-box {
+    position: relative;
+}
+
+.chart-box canvas:focus-visible {
+    outline: 2px solid theme.$button-color;
+    outline-offset: 2px;
+}
+
+#word-cloud {
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+}
+
+.cloud-word .word-link {
+    padding: 5px;
+}
+
+// Field views
+
+.field-value {
+    padding: 0.5rem 1rem;
+    overflow-wrap: anywhere;
+}
+
+// Topics across time
+
+.time-topics .topic {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-size: 80%;
+    padding: 0.25rem;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    color: #000;
+}
+
+.time-topics .topic:hover {
+    background-color: rgba(theme.$link-color, 0.08);
+}
+
+.time-topics .topic:focus-visible {
+    outline: 2px solid theme.$link-color;
+    outline-offset: -2px;
+}
+
+.time-topics .topic.inactive {
+    color: #6c757d;
+}
+
+.time-topics .topic-legend {
+    display: inline-block;
+    padding: 8px;
+    border: 2px solid #000;
+    border-radius: 50%;
+}
+
+@media (min-width: 768px) {
+    .time-chart {
+        position: sticky;
+        top: 0.5rem;
+    }
+}
+
+.card-header #show-stats {
+    color: #fff !important;
+    font-weight: 700;
+    text-decoration: underline;
+    vertical-align: baseline;
+}
+
+.card-header #show-stats:focus-visible {
+    outline: 2px solid #fff !important;
+}
+
+.card-header a {
+    color: #fff !important;
+    text-decoration: underline;
+}
+
+.card-header a:hover,
+.card-header a:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+}
+
+.card-header a:focus-visible {
+    outline: 2px solid #fff;
+}

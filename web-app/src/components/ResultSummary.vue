@@ -1,218 +1,147 @@
 <template>
-    <div class="mt-4">
-        <h5 v-if="results">
+    <div class="mt-4 position-relative">
+        <h1 class="visually-hidden">Text reuse results</h1>
+        <h2 class="h5" v-if="results" role="status">
             Showing matches {{ currentStart + 1 }}-{{ currentStart + results.length }} of {{ count }}
-        </h5>
-        <div v-if="loading" class="text-center" style="position: absolute; left: 0; right: 0; z-index: 10">
-            <b-spinner label="Loading..." style="width: 5rem; height: 5rem; color: rgba(143, 57, 49, 0.8)"></b-spinner>
-        </div>
-        <b-card
-            class="mt-4 mb-4 shadow-sm"
-            no-body
-            v-for="(documentPair, resultsIndex) in results"
-            :key="documentPair.pairid"
-        >
-            <span class="count">{{ resultsIndex + 1 + currentStart }}</span>
-            <b-row class="px-3">
-                <b-col sm="3" md="3" lg="2" align-self="center">
-                    <h6 class="text-center">
-                        {{ documentPair.passage_number }} common
-                        {{ "passage" | pluralize(documentPair.passage_number) }}
-                    </h6>
-                </b-col>
-                <b-col align-self="stretch" style="border-left: solid 1px #ddd">
-                    <b-row>
-                        <b-col cols="12" align-self="center" class="p-3" style="border-bottom: solid 1px #ddd">
-                            <citations
-                                :philo-db="documentPair.source_philo_db"
-                                :docPair="documentPair"
-                                direction="source"
-                                :index="resultsIndex"
-                            ></citations>
-                        </b-col>
-                        <b-col cols="12" align-self="center" class="p-3">
-                            <citations
-                                :philo-db="documentPair.target_philo_db"
-                                :docPair="documentPair"
-                                direction="target"
-                                :index="resultsIndex"
-                            ></citations>
-                        </b-col>
-                    </b-row>
-                </b-col>
-            </b-row>
-            <b-row class="position-relative m-0">
-                <b-col class="position-absolute text-center" style="top: -1.95rem" sm="3" md="3" lg="2">
-                    <b-button
-                        size="sm"
-                        variant="info"
-                        @click="togglePassages(documentPair, documentPair.pairid, resultsIndex)"
-                        >{{ passageTogglerMessages[resultsIndex] | pluralize(documentPair.passage_number) }}</b-button
-                    >
-                </b-col>
-            </b-row>
-
-            <transition name="slide-fade">
-                <div class="pt-3 pb-2" style="border-top: solid 1px #ddd" v-if="passages[resultsIndex].length > 0">
-                    <div v-for="(passage, passageIndex) in passages[resultsIndex]" :key="passage.passageid">
-                        <hr v-if="passageIndex != 0 && passageIndex != passages[resultsIndex].length" />
-                        <passage-pair
-                            :passage="passage"
-                            :source-philo-id="documentPair.source_philo_id"
-                            :source-philo-db="documentPair.source_philo_db"
-                            :target-philo-id="documentPair.target_philo_id"
-                            :target-philo-db="documentPair.target_philo_db"
-                            :passage-number="documentPair.passage_number"
-                            :pairid="documentPair.pairid"
-                        ></passage-pair>
+        </h2>
+        <div v-if="loading" class="text-center loading-overlay"><ProgressSpinner lg /></div>
+        <ol class="list-unstyled" v-if="results">
+            <li class="card mt-4 mb-4 shadow-sm reuse-pair" v-for="(documentPair, index) in results" :key="documentPair.pairid">
+                <span class="count" aria-hidden="true">{{ index + 1 + currentStart }}</span>
+                <span class="visually-hidden">Match {{ index + 1 + currentStart }}:</span>
+                <div class="pair-grid px-3">
+                    <h3 class="h6 text-center my-2 pair-heading">
+                        {{ documentPair.passage_number }} common {{ pluralize("passage", documentPair.passage_number) }}
+                    </h3>
+                    <div class="pair-citations">
+                        <div class="p-3 pair-source">
+                            <Citations :philo-db="documentPair.source_philo_db" :doc-pair="documentPair" direction="source" />
+                        </div>
+                        <div class="p-3">
+                            <Citations :philo-db="documentPair.target_philo_db" :doc-pair="documentPair" direction="target" />
+                        </div>
+                    </div>
+                    <div class="text-center mb-2 pair-toggle">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-secondary"
+                            :aria-expanded="passages[index] ? 'true' : 'false'"
+                            :aria-controls="`passages-${index}`"
+                            @click="togglePassages(documentPair, index)"
+                        >
+                            {{ pluralize(passages[index] ? "Hide passage" : "Show passage", documentPair.passage_number) }}
+                        </button>
                     </div>
                 </div>
-            </transition>
-        </b-card>
-        <div class="overflow-auto" v-if="!loading">
-            <b-pagination-nav
-                align="center"
-                first-text="First"
-                last-text="Last"
-                limit="10"
-                :link-gen="pages"
-                :number-of-pages="pageCount"
-                use-router
-            ></b-pagination-nav>
-        </div>
+                <Transition name="slide-fade">
+                    <div class="pt-3 pb-2 pair-passages" :id="`passages-${index}`" v-if="passages[index] && passages[index].length">
+                        <div v-for="(passage, passageIndex) in passages[index]" :key="passage.passageid">
+                            <hr v-if="passageIndex != 0" />
+                            <PassagePair
+                                :passage="passage"
+                                :source-philo-id="documentPair.source_philo_id"
+                                :source-philo-db="documentPair.source_philo_db"
+                                :target-philo-id="documentPair.target_philo_id"
+                                :target-philo-db="documentPair.target_philo_db"
+                                :passage-number="documentPair.passage_number"
+                                :pairid="documentPair.pairid"
+                            />
+                        </div>
+                    </div>
+                </Transition>
+            </li>
+        </ol>
+        <nav aria-label="Result pages" v-if="!loading && results" class="overflow-auto">
+            <ul class="pagination justify-content-center flex-wrap">
+                <li class="page-item" :class="{ disabled: currentPage == 1 }">
+                    <router-link class="page-link" :to="pageLink(1)" :aria-disabled="currentPage == 1 ? 'true' : null">First</router-link>
+                </li>
+                <li class="page-item" :class="{ disabled: currentPage == 1 }">
+                    <router-link class="page-link" :to="pageLink(Math.max(1, currentPage - 1))" aria-label="Previous page"
+                        :aria-disabled="currentPage == 1 ? 'true' : null">‹</router-link>
+                </li>
+                <li v-for="page in pageItems" :key="page.key" class="page-item" :class="{ active: page.number == currentPage, disabled: !page.number }">
+                    <span v-if="!page.number" class="page-link" aria-hidden="true">…</span>
+                    <router-link v-else class="page-link" :to="pageLink(page.number)" :aria-current="page.number == currentPage ? 'page' : null"
+                        :aria-label="`Page ${page.number}`">{{ page.number }}</router-link>
+                </li>
+                <li class="page-item" :class="{ disabled: currentPage == pageCount }">
+                    <router-link class="page-link" :to="pageLink(Math.min(pageCount, currentPage + 1))" aria-label="Next page"
+                        :aria-disabled="currentPage == pageCount ? 'true' : null">›</router-link>
+                </li>
+                <li class="page-item" :class="{ disabled: currentPage == pageCount }">
+                    <router-link class="page-link" :to="pageLink(pageCount)" :aria-disabled="currentPage == pageCount ? 'true' : null">Last</router-link>
+                </li>
+            </ul>
+        </nav>
     </div>
 </template>
-<script>
-import Citations from "./Citations";
-const PassagePair = () => import("./PassagePair");
-import { EventBus } from "../main.js";
 
-export default {
-    name: "ResultSummary",
-    components: { Citations, PassagePair },
-    data() {
-        return {
-            results: null,
-            passages: [],
-            passageTogglerMessages: null,
-            currentStart: 0,
-            pageCount: 1,
-            loading: false,
-        };
-    },
-    watch: {
-        $route: "fetchResults",
-    },
-    created() {
-        this.fetchResults();
-    },
-    methods: {
-        goToDocument(documentPair, direction) {
-            let link;
-            if (direction == "source") {
-                link = this.paramsToRoute(
-                    {
-                        pairid: documentPair.pairid,
-                        direction: direction,
-                    },
-                    `/navigate/${documentPair.source_philo_db}/${documentPair.source_philo_id.split(" ").join("/")}`
-                );
-            } else {
-                link = this.paramsToRoute(
-                    {
-                        pairid: documentPair.pairid,
-                        direction: direction,
-                    },
-                    `/navigate/${documentPair.target_philo_db}/${documentPair.target_philo_id.split(" ").join("/")}`
-                );
-            }
-            this.$router.push(link);
-        },
-        fetchResults() {
-            EventBus.$emit("hideForms");
-            this.results = [];
-            this.loading = true;
-            this.$http
-                .get(
-                    `${this.$appConfig.apiServer}/intertextual-hub-api/search_alignments?${this.paramsToUrlString(
-                        this.$route.query
-                    )}`
-                )
-                .then((response) => {
-                    this.loading = false;
-                    this.passageTogglerMessages = response.data.results.map(() => "Show passage");
-                    this.count = parseInt(response.data.count);
-                    let pageCount = this.count / 50;
-                    if (this.count % 50 != 0) {
-                        pageCount += 1;
-                    }
-                    this.pageCount = pageCount;
-                    this.results = response.data.results;
-                    this.currentStart = parseInt(this.$route.query.start);
-                    console.log(this.currentStart, this.$route.query);
-                    this.passages = new Array(this.results.length).fill([], 0, this.results.length);
-                });
-        },
-        togglePassages(documentPair, pairID, index) {
-            if (this.passageTogglerMessages[index].startsWith("Show")) {
-                this.$http
-                    .get(`${this.$appConfig.apiServer}/intertextual-hub-api/retrieve_passages/${pairID}`)
-                    .then((response) => {
-                        response.data[0].metadata = {
-                            source_author: documentPair.source_author,
-                            source_title: documentPair.source_title,
-                            source_head: documentPair.source_head,
-                            source_date: documentPair.source_date,
-                            target_author: documentPair.target_author,
-                            target_title: documentPair.target_title,
-                            target_head: documentPair.target_head,
-                            target_date: documentPair.target_date,
-                        };
-                        this.$set(this.passages, index, response.data);
-                    });
-                this.passageTogglerMessages[index] = "Hide passage";
-            } else {
-                this.passageTogglerMessages[index] = "Show passage";
-                this.$set(this.passages, index, {});
-            }
-        },
-        pages(value) {
-            let currentQuery = this.copyObject(this.$route.query);
-            currentQuery.start = ((value - 1) * 50).toString();
-            return `/seq-pair/search?${this.paramsToUrlString(currentQuery)}`;
-        },
-    },
-};
+<script setup>
+import { computed, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { hubApi, http } from "@/api.js";
+import { usePageTitle } from "@/composables/usePageTitle.js";
+import { hideForms } from "@/state.js";
+import { pageItemsFor } from "@/pagination.js";
+import { paramsToUrlString, pluralize } from "@/utils.js";
+import Citations from "./Citations.vue";
+import PassagePair from "./PassagePair.vue";
+import ProgressSpinner from "./ProgressSpinner.vue";
+
+const route = useRoute();
+const results = ref(null);
+const passages = ref([]);
+const count = ref(0);
+const currentStart = ref(0);
+const loading = ref(false);
+
+usePageTitle(() => [route.query.source_author || route.query.target_author || route.query.source_title, "Text reuse"]);
+
+const pageCount = computed(() => Math.max(1, Math.ceil(count.value / 50)));
+const currentPage = computed(() => Math.floor(currentStart.value / 50) + 1);
+const pageItems = computed(() => pageItemsFor(currentPage.value, pageCount.value, 10));
+
+function pageLink(page) {
+    return `/seq-pair/search?${paramsToUrlString({ ...route.query, start: ((page - 1) * 50).toString() })}`;
+}
+
+let request = 0;
+function fetchResults() {
+    hideForms();
+    const current = ++request;
+    results.value = [];
+    loading.value = true;
+    http.get(hubApi(`search_alignments?${paramsToUrlString(route.query)}`))
+        .then((response) => {
+            if (current != request) return;
+            count.value = parseInt(response.data.count);
+            results.value = response.data.results;
+            currentStart.value = parseInt(route.query.start) || 0;
+            passages.value = results.value.map(() => null);
+        })
+        .catch(() => {
+            if (current == request) results.value = [];
+        })
+        .finally(() => {
+            if (current == request) loading.value = false;
+        });
+}
+
+function togglePassages(documentPair, index) {
+    if (passages.value[index]) {
+        passages.value[index] = null;
+        return;
+    }
+    http.get(hubApi(`retrieve_passages/${documentPair.pairid}`)).then((response) => {
+        response.data[0].metadata = Object.fromEntries(
+            ["source", "target"].flatMap((d) =>
+                ["author", "title", "head", "date"].map((f) => [`${d}_${f}`, documentPair[`${d}_${f}`]])
+            )
+        );
+        passages.value[index] = response.data;
+    });
+}
+
+watch(() => route.fullPath, () => route.name == "SeqPairResultsSummary" && fetchResults(), { immediate: true });
 </script>
-<style scoped>
-.separator {
-    display: inline-block;
-    padding: 0 0.5rem;
-    font-size: 0.5rem;
-    vertical-align: middle;
-}
-.source-passage,
-.target-passage {
-    color: dodgerblue;
-}
-.count {
-    position: absolute;
-    top: 0;
-    left: 0;
-    padding: 0 0.25rem;
-    border: #ddd solid 1px;
-    border-width: 0 1px 1px 0;
-    font-size: 0.8rem;
-}
-.slide-fade-enter-active {
-    transition: all 0.3s ease-out;
-}
-.slide-fade-leave-active {
-    transition: all 0.3s ease-out;
-}
-.slide-fade-enter, .slide-fade-leave-to
-/* .slide-fade-leave-active below version 2.1.8 */ {
-    transform: translateY(-30px);
-    opacity: 0;
-}
-</style>

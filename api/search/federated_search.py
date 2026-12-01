@@ -19,6 +19,12 @@ DB_FILE = DB_CONFIG["federated_search_index"]
 
 STEMMER = Stemmer("french")
 
+LIMIT_MAX = 1000
+
+
+class NoCriteria(ValueError):
+    pass
+
 
 def query_parser(query_params: Dict[str, str]) -> Tuple[str, str, str, str, str, str, str, str, bool, int]:
     author = ""
@@ -51,6 +57,9 @@ def query_parser(query_params: Dict[str, str]) -> Tuple[str, str, str, str, str,
             pass
     if "limit" in query_params:
         limit = int(query_params["limit"])
+        if limit < 0:
+            raise ValueError("limit")
+        limit = min(limit, LIMIT_MAX)
     if "binding" in query_params:
         opbind = query_params["binding"]
     if "stemmed" in query_params:
@@ -144,6 +153,8 @@ def word_search(searchwords, author, title, head, start_date, end_date, collecti
             searchwords = searchwords.replace(" ", " OR ")
         match_stmt_list = build_match(searchwords, author, title, head, periods)
         match_stmt = " AND ".join(match_stmt_list)
+        if not match_stmt:
+            raise NoCriteria
         where_like_list, where_values = build_where_likes(start_date, end_date, collections)
         where_likes = " AND ".join(where_like_list)
         select_stmt = "SELECT {0} FROM {1} WHERE {1} MATCH ".format(select_vals, table_name)
@@ -184,6 +195,8 @@ def metadata_search(author, title, head, start_date, end_date, collections, peri
     match_stmt = " AND ".join(match_stmt_list)
     where_like_list, where_values = build_where_likes(start_date, end_date, collections)
     where_likes = " AND ".join(where_like_list)
+    if not match_stmt and not where_likes:
+        raise NoCriteria
     if match_stmt:
         select_stmt = f"SELECT {select_vals} FROM intertextual_hub_federated_standard WHERE intertextual_hub_federated_standard MATCH "
         query_stmt = select_stmt + "?"
@@ -194,7 +207,6 @@ def metadata_search(author, title, head, start_date, end_date, collections, peri
         query_stmt = select_stmt + where_likes
     query_stmt += " GROUP BY author, title, filename ORDER BY date, filename LIMIT ?"
     params = ([match_stmt] if match_stmt else []) + where_values + [limit]
-    print(query_stmt)
 
     with sqlite3.connect(DB_FILE) as conn:
         conn.text_factory = str

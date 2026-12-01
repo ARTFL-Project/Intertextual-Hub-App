@@ -1,0 +1,3 @@
+# The access file of the Hub's licensed corpora (Gldsmth18cfr, hubeccofr): no rules, so no address gets
+# in, only a Hub login (hub_access.py). hub_app.py refuses to start if a rule appears here.
+blocked_ips = []

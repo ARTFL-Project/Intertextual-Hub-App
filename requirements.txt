@@ -23,7 +23,6 @@
 #                              tied to that precision can swap places. Accepted.
 #   annoy 1.17.0               the on-disk format of tf_idf_index.annoy.
 #   numpy 1.26.4               < 2 for spaCy 2 and gensim 4.3; the last 1.x.
-#   lxml 6.1.0                 PhiloLogic's rendering. 4.5.2 silently truncated passages.
 #   mmh3 5.3.0                 text_preprocessing hashes tokens with it: values identical to 2.5.1.
 #
 # THINGS THIS FILE CANNOT EXPRESS, all handled in the Dockerfile:
@@ -32,13 +31,15 @@
 #      "french" -> "fr" and calls spacy.load("fr"), which is a spaCy 2.x shortcut and not
 #      a package name. Without the link the Hub app dies at import with OSError E050.
 #   3. text_preprocessing is an ARTFL package and is not on PyPI at all.
-#   4. philologic 4.6 is not on PyPI either: its C core and Python package are built from
-#      ARTFL-Project/PhiloLogic4 at the pinned commits.
-#   5. topologic is installed --no-deps, without topic_num_evaluator. Its install_requires
+#   4. topologic is installed --no-deps, without topic_num_evaluator. Its install_requires
 #      names nltk, matplotlib and pandas, all for model building, which this container never
 #      does. Everything it imports when serving is pinned here.
 #
-# DROPPED from the 2020 VM's freeze - nothing served imports them: nltk, pyjwt, matplotlib,
+# PhiloLogic 5 is not here: it has its own interpreter and environment (Dockerfile, stage 4;
+#   deploy/philologic5/requirements.txt), and the API reads its databases with api/philo.py.
+#   PhiloLogic 4's package went with it, and lxml and natsort, which only it imported.
+#
+# DROPPED from the 2020 VM's freeze - nothing served imports them: nltk, matplotlib,
 #   pillow, cycler, kiwisolver, pyparsing, pandas, python-dateutil, pytz, regex, chardet,
 #   aiofiles (only Starlette < 1 used it), and python-jose with ecdsa, rsa and pyasn1.
 #   setuptools stays only because spaCy 2 declares it; at 84 it has no pkg_resources, and
@@ -80,11 +81,9 @@ h11==0.16.0
 httptools==0.8.0
 idna==3.20
 joblib==1.6.0
-lxml==6.1.0
 mmh3==5.3.0
 multiprocess==0.70.19
 murmurhash==1.0.15
-natsort==8.4.0
 numpy==1.26.4
 packaging==26.3
 plac==1.1.3
