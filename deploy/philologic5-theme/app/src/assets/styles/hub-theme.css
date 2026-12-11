@@ -1,7 +1,3 @@
-:root {
-    --bs-font-sans-serif: "Source Serif 4", serif;
-}
-
 [data-hub-db="ap"] .xml-date[value]::after {
     content: " {" attr(value) "} ";
 }
@@ -27,8 +23,8 @@
     color: #fff;
 }
 
-/* Between lg and xxl the side links' one-line width left the database title a sliver (8 lines, words broken at
-   16px): the title gets half the band and the links wrap between whole links instead */
+/* Between lg and xxl the side links' one-line width left the database title a sliver (frc's 200px wide, 216px tall
+   at 992px): the title gets half the band and the links wrap between whole links instead */
 @media (min-width: 992px) and (max-width: 1399.98px) {
     nav.navbar .header-main {
         grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);

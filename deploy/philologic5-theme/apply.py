@@ -3,7 +3,8 @@
 
     python3 apply.py DIR        (DIR/app: PhiloLogic's client source; stdlib only)
 
-PhiloLogic's own pages keep their stock look, book page included. The theme adds:
+PhiloLogic's own pages keep their stock look, book page and type included (its interface face and 14px, Source
+Serif 4 in its text views). The theme adds:
   * links to an object below the document, in results and tables of contents, open the Hub's reader at
     /navigate/<db>/<ids>?byte=..., root-relative, <db> from the client's own path (PL 4.6's custom link.py did
     the same); documents, tables of contents and reports stay in PhiloLogic;
@@ -11,11 +12,9 @@ PhiloLogic's own pages keep their stock look, book page included. The theme adds
   * lang="fr" on texts, concordance and KWIC contexts and table-of-contents entries (WCAG 3.1.2);
   * the table of contents' header button named by its visible text (2.5.3);
   * "Part of the Intertextual Hub" in the footer band, beside PhiloLogic's accessibility link;
-  * the interface in the text's face, Source Serif 4, at 16px, as the Hub's: PhiloLogic names its interface face
-    "Open-Sans", which matches no font, at 14px; the Google Fonts link loads Source Serif 4 alone;
   * the header's left links as the Hub's: Intertextual Hub (link_to_home_page, /), ARTFL Project, Textual Optics Lab,
     NEH; the database name centred and the right links as PhiloLogic has them; from 992 to 1399px the name takes half
-    the band and the links wrap between links (hub-theme.css), as at 16px they left it a few letters a line;
+    the band and the links wrap between links (hub-theme.css), as otherwise they left it a sliver;
   * fixes to stock PhiloLogic 5.2.12 (WCAG 2.1 AA), each one PhiloLogic could take as it is: KWIC's citation links
     focusable only in its accessible copy (4.1.2 aria-hidden-focus) with the focus drawn on the visible one; its Sort
     button, and the concordance/KWIC switch's two (whose short labels below lg are not their names), named by their
@@ -91,17 +90,6 @@ IA_TEXT = '''
 
 def edits():
     return {
-        "src/assets/styles/theme.module.scss": [
-            (r'font-family: "Open-Sans", sans-serif !important;', r'font-family: "Source Serif 4", serif !important;', 1,
-             r'font-family: "Source Serif 4", serif !important;'),
-        ],
-        "index.html": [
-            (r'family=Open\+Sans:ital@0;1&', r'', 1, r'css2\?family=Source\+Serif\+4:'),
-        ],
-        "src/App.vue": [
-            (r'^(\.modal-content \{\n    font-size: )14px( !important;)', r'\g<1>16px\2', 1,
-             r'^\.modal-content \{\n    font-size: 16px !important;'),
-        ],
         "src/main.js": [
             (r'^(import \{ databaseUrl \} from "\./utils";\n)', r'\1import { markDatabase } from "./hubTheme.js";\n'
              r'import "./assets/styles/hub-theme.css";\n', 1, r'^import \{ markDatabase \} from "\./hubTheme\.js";$'),
