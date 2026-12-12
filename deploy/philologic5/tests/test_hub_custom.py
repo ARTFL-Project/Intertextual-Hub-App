@@ -171,5 +171,33 @@ class Database(unittest.TestCase):
         self.assertEqual(self.ids("1794<=>1794"), ["6"])
 
 
+class DateLinks(unittest.TestCase):
+    """revlawallhub's date links into ap, which PhiloLogic 5's client must keep: by div_date, a search form field."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        frequencies = os.path.join(self.dir.name, "ap", "data", "frequencies")
+        os.makedirs(frequencies)
+        with open(os.path.join(frequencies, "id_frequencies"), "w", encoding="utf8") as f:
+            f.write("1789-07-14\t1\n1790-06-19\t2\n")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def link(self, when):
+        html = f'<p>Le <span class="xml-date" when="{when}">jour</span>.</p>'
+        return hub_custom._link_dates(html, self.dir.name)
+
+    def test_the_ids_4_6_matched_by_session_date(self):
+        self.assertEqual(self.link("1790-06-19"), '<p>Le <a href="/philologic/ap/query?report=bibliography&amp;method=proxy'
+                         '&amp;div_date=%221790-06-19%22">jour</a>.</p>')
+
+    def test_a_date_with_no_id_by_itself(self):
+        self.assertIn("&amp;div_date=%221789-06-17%22", self.link("1789-06-17"))
+
+    def test_no_id_parameter(self):
+        self.assertNotIn("id=", hub_custom.ap_date_link("1789-07-14", self.dir.name).replace("div_date=", ""))
+
+
 if __name__ == "__main__":
     unittest.main()

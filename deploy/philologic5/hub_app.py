@@ -202,7 +202,7 @@ def moved_ids(db, query_string):
 
 def moved_date(db, rest, query_string):
     """The query a 4.6 date link into ap asked (/ap/query?report=bibliography&method=proxy&id=1789.07.14, the when's
-    three parts joined by dots), naming the ids 4.6 matched, or None."""
+    three parts joined by dots), as revlawallhub's date links ask it now (hub_custom.ap_date_link), or None."""
     if db != "ap" or rest != ["query"]:
         return None
     pairs = parse_qsl(query_string, keep_blank_values=True)
@@ -211,7 +211,7 @@ def moved_date(db, rest, query_string):
         return None
     if not DOTTED_DATE.fullmatch(values["id"]):
         return None
-    return "report=bibliography&method=proxy&id=" + hub_custom._date_query(values["id"].replace(".", "-"), PHILOLOGIC_DB_ROOT)
+    return hub_custom.ap_date_link(values["id"].replace(".", "-"), PHILOLOGIC_DB_ROOT)
 
 
 def pl4_query(query_string):

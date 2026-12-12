@@ -168,6 +168,11 @@ def _date_query(when, root):
     return urllib.parse.quote(query, safe="")
 
 
+def ap_date_link(when, root):
+    # By ap's session date, a search form field: PhiloLogic 5's client drops id, which is not one, and finds every text.
+    return "report=bibliography&method=proxy&div_date=" + _date_query(when, root)
+
+
 def _link_dates(html, root):
     out, pos = [], 0
     for opening in _DATE_OPEN.finditer(html):
@@ -181,8 +186,8 @@ def _link_dates(html, root):
                 break
         if close is None:
             continue
-        day = _date_query(opening.group(1), root)
-        out += [html[pos : opening.start()], f'<a href="/philologic/ap/query?report=bibliography&amp;method=proxy&amp;id={day}">',
+        query = ap_date_link(opening.group(1), root).replace("&", "&amp;")
+        out += [html[pos : opening.start()], f'<a href="/philologic/ap/query?{query}">',
                 html[opening.end() : close.start()], "</a>"]
         pos = close.end()
     out.append(html[pos:])
