@@ -91,7 +91,7 @@ const title = computed(() => route.query.title);
 const binding = computed(() => route.query.binding);
 const stemmed = computed(() => route.query.stemmed);
 const biblioQuery = computed(() => !("words" in route.query));
-const resultLimit = computed(() => Number(route.query.limit));
+const resultLimit = computed(() => Math.min(Number(route.query.limit) || 100, 1000));
 const date = computed(() => (route.query.date ? route.query.date.replace(/<=>/, "-") : null));
 
 usePageTitle(() => [searchTerms.value || author.value || title.value, "Search results"]);
