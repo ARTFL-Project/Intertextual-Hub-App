@@ -59,10 +59,13 @@ describe("ResultSummary", () => {
         await flushPromises();
         expect(wrapper.findAll(".reuse-pair")[1].find("[role=alert]").text()).toBe("The passages of this pair could not be retrieved.");
         expect(buttons[1].attributes("aria-expanded")).toBe("false");
+        expect(buttons[1].attributes("aria-controls")).toBeUndefined();
         await buttons[0].trigger("click");
         await flushPromises();
         expect(wrapper.findAll(".reuse-pair")[0].find("[role=alert]").exists()).toBe(false);
         expect(buttons[0].attributes("aria-expanded")).toBe("true");
+        expect(buttons[0].attributes("aria-controls")).toBe("passages-0");
+        expect(wrapper.find("#passages-0").exists()).toBe(true);
     });
 
     it("names each side of a pair in words, in its side's column", async () => {

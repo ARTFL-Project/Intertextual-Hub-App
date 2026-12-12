@@ -32,7 +32,7 @@
                             type="button"
                             class="btn btn-sm btn-secondary"
                             :aria-expanded="passages[index] ? 'true' : 'false'"
-                            :aria-controls="`passages-${index}`"
+                            :aria-controls="passages[index]?.length ? `passages-${index}` : null"
                             @click="togglePassages(documentPair, index)"
                         >
                             {{ pluralize(passages[index] ? "Hide passage" : "Show passage", documentPair.passage_number) }}
