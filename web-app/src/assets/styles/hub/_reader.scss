@@ -102,6 +102,13 @@ $well: #f1ebe3;
     font-size: 1.08rem !important;
     line-height: $leading;
     text-align: justify;
+    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+}
+
+// A long word breaks rather than widen the page at 320 px (1.4.10); tables keep theirs whole
+.reader .text-page table {
+    overflow-wrap: normal;
 }
 
 .text-page .text {
