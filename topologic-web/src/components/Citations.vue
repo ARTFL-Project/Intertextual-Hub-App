@@ -8,7 +8,7 @@
             <span class="separator" v-if="index != citations.length - 1" aria-hidden="true">&#9679;</span>
         </span>
         <br />
-        <a v-if="doc.philo_type" :href="fullTextLink(philoDb, doc.metadata)" target="_blank" rel="noopener">Navigate to full text</a>
+        <a v-if="doc.philo_type || doc.metadata.philo_type" :href="fullTextLink(philoDb, doc.metadata)" target="_blank" rel="noopener">Navigate to full text</a>
     </div>
 </template>
 

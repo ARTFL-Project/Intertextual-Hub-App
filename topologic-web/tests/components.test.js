@@ -37,6 +37,13 @@ describe("Citations", () => {
         expect(wrapper.find(".separator").attributes("aria-hidden")).toBe("true");
     });
 
+    it("links the full text of a listed document, whose type is in its metadata only (as the API sends lists)", () => {
+        const doc = { doc_id: 9, score: 0.2, metadata: { philo_type: "div1", philo_div1_id: "67 15", philo_id: "67 15 0 0 0 0 0", title: "T" } };
+        const wrapper = mount(Citations, { props: { doc, philoDb: "frc" }, global });
+        const full = wrapper.findAll("a").find((a) => a.text() == "Navigate to full text");
+        expect(full.attributes("href")).toBe("/philologic/frc/navigate/67/15/");
+    });
+
     it("does not link the document being shown", () => {
         const doc = { doc_id: "", philo_type: "doc", metadata: { philo_type: "doc", philo_doc_id: "1", author: "A", title: "T" } };
         const wrapper = mount(Citations, { props: { doc, philoDb: "frc" }, global });
