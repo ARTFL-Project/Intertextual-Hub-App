@@ -61,10 +61,10 @@
         <nav aria-label="Result pages" v-if="!loading && results && count > 0" class="overflow-auto">
             <ul class="pagination justify-content-center flex-wrap">
                 <li class="page-item" :class="{ disabled: currentPage == 1 }">
-                    <router-link class="page-link" :to="pageLink(1)" :aria-disabled="currentPage == 1 ? 'true' : null">First</router-link>
+                    <router-link class="page-link" :to="pageLink(1)" :aria-current="null" :aria-disabled="currentPage == 1 ? 'true' : null">First</router-link>
                 </li>
                 <li class="page-item" :class="{ disabled: currentPage == 1 }">
-                    <router-link class="page-link" :to="pageLink(Math.max(1, currentPage - 1))" aria-label="Previous page"
+                    <router-link class="page-link" :to="pageLink(Math.max(1, currentPage - 1))" aria-label="Previous page" :aria-current="null"
                         :aria-disabled="currentPage == 1 ? 'true' : null">‹</router-link>
                 </li>
                 <li v-for="page in pageItems" :key="page.key" class="page-item" :class="{ active: page.number == currentPage, disabled: !page.number }">
@@ -73,11 +73,11 @@
                         :aria-label="`Page ${page.number}`">{{ page.number }}</router-link>
                 </li>
                 <li class="page-item" :class="{ disabled: currentPage == pageCount }">
-                    <router-link class="page-link" :to="pageLink(Math.min(pageCount, currentPage + 1))" aria-label="Next page"
+                    <router-link class="page-link" :to="pageLink(Math.min(pageCount, currentPage + 1))" aria-label="Next page" :aria-current="null"
                         :aria-disabled="currentPage == pageCount ? 'true' : null">›</router-link>
                 </li>
                 <li class="page-item" :class="{ disabled: currentPage == pageCount }">
-                    <router-link class="page-link" :to="pageLink(pageCount)" :aria-disabled="currentPage == pageCount ? 'true' : null">Last</router-link>
+                    <router-link class="page-link" :to="pageLink(pageCount)" :aria-current="null" :aria-disabled="currentPage == pageCount ? 'true' : null">Last</router-link>
                 </li>
             </ul>
         </nav>
