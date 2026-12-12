@@ -270,12 +270,16 @@ def search_alignments2(request: Request):
 @app.get("/retrieve_passages/{pairid}")
 def retrieve_passages(pairid: str):
     passages = aligner.get_passages(pairid)
+    if passages is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="no passages for this pairid")
     return passages
 
 
 @app.get("/retrieve_passage/{pairid}")
 def retrieve_passage(pairid: str, start_byte: int, direction: str):
     passage = aligner.get_passage(pairid, start_byte, direction)
+    if passage is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="no passages for this pairid")
     return passage
 
 

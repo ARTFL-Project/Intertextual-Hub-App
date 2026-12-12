@@ -259,7 +259,10 @@ def get_passages(pairid: str):
     ) as conn:
         cursor = conn.cursor()
         cursor.execute(f"SELECT passages FROM {PASSAGES_TABLE} WHERE pairid=%s", (pairid,))
-        passages = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        passages = row[0]
         # TODO: have a way to sort the passages by source_start_byte
         return [
             {
@@ -391,15 +394,19 @@ def get_passage(pairid: str, start_byte: int, direction: str):
     ) as conn:
         cursor = conn.cursor()
         cursor.execute(f"SELECT passages FROM {ALIGNMENTS_TABLE} WHERE pairid=%s", (pairid,))
-        row = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        if row is None:
+            return None
         passageid = None
-        for passage in row:
+        for passage in row[0]:
             if int(passage[f"{direction}_start_byte"]) == start_byte:
                 passageid = passage["passageid"]
         cursor.execute(f"SELECT passages FROM {PASSAGES_TABLE} WHERE pairid=%s", (pairid,))
-        passages = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        if row is None:
+            return None
         passage = {}
-        for passage_object in passages:
+        for passage_object in row[0]:
             if passage_object["passageid"] == passageid:
                 passage = passage_object
                 break
@@ -417,7 +424,8 @@ def get_passages_by_pairids_and_passageids(pairids: List[str], passageids: List[
         passage_objects: List[Dict[str, str]] = []
         for pairid, passageid in zip(pairids, passageids):
             cursor.execute(f"SELECT passages FROM {PASSAGES_TABLE} WHERE pairid=%s", (pairid,))
-            passages: List[Dict[str, str]] = cursor.fetchone()[0]
+            row = cursor.fetchone()
+            passages: List[Dict[str, str]] = row[0] if row else []
             for passage_object in passages:
                 if passage_object["passageid"] == passageid:
                     passage_objects.append(passage_object)
