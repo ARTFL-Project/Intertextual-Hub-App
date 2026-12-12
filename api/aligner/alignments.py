@@ -11,6 +11,8 @@ import psycopg2.extras
 sys.path.append("..")
 from config import DB_CONFIG
 
+from .passage_groups import group_passages
+
 
 DB_USER = DB_CONFIG["database_user"]
 DB_NAME = DB_CONFIG["database_name"]
@@ -335,18 +337,7 @@ def get_passage_by_philo_id(
     if not passages:
         return None, None, None, None
 
-    current_passage: Dict[str, int] = {"start_byte": passages[0][0], "end_byte": passages[0][1]}
-    passage_groups: List[Dict[str, int]] = []
-    metadata_list: List[List[Dict[str, Union[str, datetime]]]] = [[passages[0][2]]]
-    for start_byte, end_byte, metadata in passages:
-        if start_byte < current_passage["end_byte"] and end_byte > current_passage["end_byte"]:
-            current_passage["end_byte"] = end_byte
-            metadata_list[len(passage_groups)].append(metadata)
-        elif start_byte >= current_passage["end_byte"]:
-            passage_groups.append(current_passage)
-            current_passage = {"start_byte": start_byte, "end_byte": end_byte}
-            metadata_list.append([metadata])
-    passage_groups.append(current_passage)
+    passage_groups, metadata_list = group_passages(passages)
     for pos, _ in enumerate(metadata_list):
         metadata_list[pos].sort(key=lambda x: x[f"{opposite_direction}_date"])
 

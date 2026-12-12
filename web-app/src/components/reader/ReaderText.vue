@@ -22,11 +22,14 @@
             @mouseleave="hideCardSoon"
         >
             <h3 class="h6 mb-3"><strong>Passage found in:</strong></h3>
-            <div class="px-2" v-for="(metadata, index) in cardMetadata" :key="index">
+            <div class="px-2" v-for="(metadata, index) in cardShown" :key="index">
                 <Citations v-if="direction == 'target'" :doc-pair="metadata" direction="source" :philo-db="metadata.source_philo_db" nolink />
                 <Citations v-else :doc-pair="metadata" direction="target" :philo-db="metadata.target_philo_db" nolink />
-                <hr class="m-2" v-if="index != cardMetadata.length - 1" />
+                <hr class="m-2" v-if="index != cardShown.length - 1" />
             </div>
+            <p class="px-2 mt-2 mb-0" v-if="cardMetadata.length > cardShown.length">
+                and {{ cardMetadata.length - cardShown.length }} more {{ cardMetadata.length - cardShown.length == 1 ? "text" : "texts" }}
+            </p>
             <p class="mt-3 mb-0"><strong>Click on passage to see reuse.</strong></p>
         </div>
     </div>
@@ -71,6 +74,7 @@ let cleanups = [];
 
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cardMetadata = computed(() => (card.n == null ? [] : props.intertextualMetadata?.[parseInt(card.n)] || []));
+const cardShown = computed(() => cardMetadata.value.slice(0, 5));
 
 function scrollToElement(el, offset = 150) {
     const top = el.getBoundingClientRect().top + window.scrollY - offset;
