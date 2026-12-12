@@ -88,6 +88,7 @@ async function showCard(n, anchor) {
     card.n = n;
     card.anchor = anchor;
     card.open = true;
+    document.addEventListener("keydown", escapeCard);
     await nextTick();
     if (!cardEl.value) return;
     if (anchor.tagName == "BUTTON") anchor.setAttribute("aria-describedby", cardId);
@@ -126,8 +127,13 @@ function markPassage(n) {
     if (n != null) for (const el of textRoot.value.querySelectorAll(`.passage-${n}`)) el.classList.add("passage-active");
 }
 
+function escapeCard(event) {
+    if (event.key == "Escape") hideCard();
+}
+
 function hideCard() {
     clearTimeout(hideTimer);
+    document.removeEventListener("keydown", escapeCard);
     markPassage(null);
     card.anchor?.removeAttribute("aria-describedby");
     card.open = false;
@@ -152,7 +158,12 @@ function listen(el, type, handler) {
 
 function setUpPassages(root) {
     for (const group of passageGroups(root)) {
+        let quiet = false;
+        // Focus on the passage's button first, for the dialog to return it there
         const open = () => {
+            quiet = true;
+            button.focus({ preventScroll: true });
+            quiet = false;
             hideCard();
             emit("open-passage", group);
         };
@@ -163,9 +174,8 @@ function setUpPassages(root) {
         button.setAttribute("aria-label", `Reused passage ${parseInt(group.n) + 1}: show its reuse`);
         group.marker.replaceChildren(button);
         listen(button, "click", open);
-        listen(button, "focus", () => showCard(group.n, button));
+        listen(button, "focus", () => quiet || showCard(group.n, button));
         listen(button, "blur", hideCardSoon);
-        listen(button, "keydown", (event) => event.key == "Escape" && hideCard());
         for (const span of group.spans) {
             listen(span, "click", open);
             listen(span, "mouseenter", () => showCard(group.n, span));

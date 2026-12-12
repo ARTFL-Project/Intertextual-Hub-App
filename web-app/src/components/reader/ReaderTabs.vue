@@ -39,7 +39,7 @@
                             <ul class="summary-list">
                                 <li v-for="other in otherTexts" :key="other.key">
                                     <div class="summary-row">
-                                        <p class="summary-citation" :title="other.label" lang="fr">
+                                        <p class="summary-citation" lang="fr">
                                             <template v-if="other.author">{{ other.author }}<span class="separator" aria-hidden="true">&#9679;</span></template
                                             ><i>{{ other.title }}</i
                                             ><template v-if="other.year"><span class="separator" aria-hidden="true">&#9679;</span>{{ other.year }}</template>
@@ -129,7 +129,6 @@ const otherTexts = computed(() =>
             author,
             title,
             year,
-            label: [author, title, year].filter(Boolean).join(" • "),
             gap: yearGap(year),
             chips: [...chips.values()].sort((a, b) => a.n - b.n),
         };

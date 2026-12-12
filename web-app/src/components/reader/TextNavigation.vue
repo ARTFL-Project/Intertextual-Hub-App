@@ -32,6 +32,7 @@
                     :position="toc.position"
                     :toc-ready="toc.ready"
                     :current-philo-id="currentPhiloId"
+                    @stuck="stuck = $event"
                 />
                 <p class="reader-hint mb-0 mt-2">To look up a word in a dictionary, select the word and press 'd' on your keyboard.</p>
                 <p class="reader-hint">
@@ -63,6 +64,11 @@
                         Next <span aria-hidden="true">&rarr;</span>
                     </button>
                 </nav>
+                <div class="back-to-top-wrap">
+                    <button type="button" id="back-to-top" class="btn btn-sm" :class="{ visible: stuck }" aria-label="Back to top" @click="backToTop">
+                        <span aria-hidden="true">&uarr;</span><span class="d-none d-sm-inline ms-1" aria-hidden="true">Back to top</span>
+                    </button>
+                </div>
             </div>
             <AccessControl v-else />
         </div>
@@ -139,6 +145,7 @@ const intertextualPassages = ref(null);
 const passageSimilarDocs = ref([]);
 const tabIndex = ref(route.query.intertextual == "true" ? 1 : 0);
 const toc = reactive({ docId: null, elements: [], position: 0, ready: false });
+const stuck = ref(false);
 
 const currentPhiloId = computed(() => route.params.doc.split("/").join(" ").trim());
 const dbPrefix = computed(() => (direction.value ? `${direction.value}_` : ""));
@@ -255,6 +262,11 @@ function openPassage(group) {
 function goToPassage(passageid) {
     const n = intertextualMetadata.value.findIndex((group) => group.some((passage) => passage.passageid == passageid));
     readerText.value?.scrollToPassage(n);
+}
+
+function backToTop() {
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    document.getElementById("main-content")?.focus({ preventScroll: true });
 }
 
 function goToSection(philoId) {

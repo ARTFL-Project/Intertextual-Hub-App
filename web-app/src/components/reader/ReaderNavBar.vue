@@ -1,6 +1,6 @@
 <template>
     <div class="reader-nav-sentinel" ref="sentinel" aria-hidden="true"></div>
-    <nav id="toc-wrapper" class="section-bar" :class="{ stuck }" aria-label="Sections of this text">
+    <nav id="toc-wrapper" ref="bar" class="section-bar" :class="{ stuck }" aria-label="Sections of this text">
         <div class="section-nav">
             <button type="button" id="prev-obj" class="section-button" :disabled="!prev" aria-label="Previous section" @click="go(prev)">
                 <span aria-hidden="true">&larr;</span> Previous
@@ -20,7 +20,7 @@
                 class="section-button toc-toggle"
                 :disabled="!tocReady"
                 :aria-expanded="tocOpen ? 'true' : 'false'"
-                aria-controls="toc-content"
+                :aria-controls="tocOpen ? 'toc-content' : null"
                 @click="toggleToc"
             >
                 <span class="d-sm-none">Contents</span><span class="d-none d-sm-inline">Table of contents</span>
@@ -47,9 +47,6 @@
             </div>
         </div>
     </nav>
-    <button type="button" id="back-to-top" class="btn btn-sm" :class="{ visible: stuck }" aria-label="Back to top" @click="backToTop">
-        <span aria-hidden="true">&uarr;</span><span class="d-none d-sm-inline ms-1" aria-hidden="true">Back to top</span>
-    </button>
 </template>
 
 <script setup>
@@ -66,7 +63,9 @@ const props = defineProps({
     currentPhiloId: { type: String, default: "" },
 });
 
+const emit = defineEmits(["stuck"]);
 const router = useRouter();
+const bar = ref(null);
 const sentinel = ref(null);
 const tocPanel = ref(null);
 const stuck = ref(false);
@@ -74,6 +73,7 @@ const tocOpen = ref(false);
 const start = ref(0);
 const end = ref(0);
 let observer = null;
+let resizer = null;
 
 watch(
     () => [props.position, props.entries],
@@ -87,7 +87,6 @@ watch(
 const visibleEntries = computed(() => props.entries.slice(start.value, end.value));
 const currentIndex = computed(() => props.entries.findIndex((entry) => entry.philo_id === props.currentPhiloId));
 const current = computed(() => (props.tocReady ? props.entries[currentIndex.value] : null));
-const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function entryLink(philoId) {
     return `/navigate/${props.db}/${philoId.split(/[- ]/).join("/")}`;
@@ -122,14 +121,22 @@ function loadAfter() {
     end.value += 200;
 }
 
-function backToTop() {
-    window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
-    document.getElementById("main-content")?.focus({ preventScroll: true });
-}
+watch(stuck, (value) => emit("stuck", value));
 
+// Focus moved by the keyboard stops clear of the bar at the top and of the back-to-top button at the bottom
 onMounted(() => {
     observer = new IntersectionObserver(([entry]) => (stuck.value = !entry.isIntersecting && entry.boundingClientRect.top < 0));
     if (sentinel.value) observer.observe(sentinel.value);
+    const root = document.documentElement.style;
+    root.scrollPaddingBottom = "4rem";
+    if (!window.ResizeObserver || !bar.value) return;
+    resizer = new ResizeObserver(() => (root.scrollPaddingTop = `${Math.ceil(bar.value?.offsetHeight || 0) + 12}px`));
+    resizer.observe(bar.value);
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    resizer?.disconnect();
+    document.documentElement.style.removeProperty("scroll-padding-top");
+    document.documentElement.style.removeProperty("scroll-padding-bottom");
+});
 </script>
