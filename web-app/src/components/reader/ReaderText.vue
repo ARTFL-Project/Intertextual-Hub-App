@@ -84,6 +84,7 @@ function scrollToElement(el, offset = 150) {
 async function showCard(n, anchor) {
     clearTimeout(hideTimer);
     if (card.anchor && card.anchor !== anchor) card.anchor.removeAttribute("aria-describedby");
+    markPassage(n);
     card.n = n;
     card.anchor = anchor;
     card.open = true;
@@ -120,8 +121,14 @@ function marginBeside(anchor) {
     return { reference, width };
 }
 
+function markPassage(n) {
+    for (const el of textRoot.value?.querySelectorAll(".passage-active") || []) el.classList.remove("passage-active");
+    if (n != null) for (const el of textRoot.value.querySelectorAll(`.passage-${n}`)) el.classList.add("passage-active");
+}
+
 function hideCard() {
     clearTimeout(hideTimer);
+    markPassage(null);
     card.anchor?.removeAttribute("aria-describedby");
     card.open = false;
     popper?.destroy();
@@ -328,12 +335,7 @@ function scrollToPassage(n) {
     const marker = textRoot.value?.querySelector(`.passage-marker[n='${n}']`);
     if (!marker) return;
     scrollToElement(marker);
-    setTimeout(() => {
-        const spans = textRoot.value.querySelectorAll(`.passage-${n}`);
-        spans.forEach((el) => el.classList.add("color-change"));
-        setTimeout(() => spans.forEach((el) => el.classList.remove("color-change")), 500);
-        marker.querySelector("button")?.focus({ preventScroll: true });
-    }, reduceMotion() ? 0 : 700);
+    setTimeout(() => marker.querySelector("button")?.focus({ preventScroll: true }), reduceMotion() ? 0 : 700);
 }
 
 defineExpose({ scrollToPassage });

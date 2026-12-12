@@ -7,6 +7,39 @@ $measure: 37em;
 $leading: 1.72;
 $page-width: $measure * 1.5 * 1.08;
 
+// text-pair's two sides: maroon for the earlier text, Prussian blue for the later one; its muted ink and rules
+$source-color: rgb(142, 50, 50);
+$source-deep: #6b1a1a;
+$source-tint: #f7ebe8;
+$target-color: #1e5487;
+$target-deep: #143c63;
+$target-tint: #e9f0f6;
+$muted: #6a6058;
+$rule-color: #e4dcd1;
+$well: #f1ebe3;
+
+// The page takes the ink of the side its text is on; without reuses, the Hub's link colour
+.reader {
+    --side: #{theme.$link-color};
+    --side-deep: #{theme.$header-color};
+    --side-tint: #{$source-tint};
+    --other: #{theme.$link-color};
+}
+
+.reader.text-side-source {
+    --side: #{$source-color};
+    --side-deep: #{$source-deep};
+    --side-tint: #{$source-tint};
+    --other: #{$target-color};
+}
+
+.reader.text-side-target {
+    --side: #{$target-color};
+    --side-deep: #{$target-deep};
+    --side-tint: #{$target-tint};
+    --other: #{$source-color};
+}
+
 .reader-column {
     margin-inline: auto;
 }
@@ -32,6 +65,38 @@ $page-width: $measure * 1.5 * 1.08;
     max-width: $measure;
 }
 
+// The title as text-pair sets it: the author a small capitalised line above, the title in the header colour
+.reader-title {
+    line-height: 1.35;
+}
+
+.reader-title [data-field="author"] {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: theme.$ink !important;
+    font-size: 0.72rem;
+    font-variant: normal !important;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.reader-title [data-field="author"]:has(> span:empty),
+.reader-title [data-field="author"] .separator {
+    display: none;
+}
+
+.reader-title [data-field="title"],
+.reader-title [data-field="head"] {
+    color: theme.$header-color;
+}
+
+.reader-title .citation-link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
 .reader-hint {
     font-size: 85%;
     text-align: center;
@@ -44,7 +109,7 @@ $page-width: $measure * 1.5 * 1.08;
     margin: 0 auto;
     padding: 2.5rem max(2rem, min((100% - $measure) / 2, $measure / 4)) 3rem;
     background-color: theme.$paper;
-    color: #000;
+    color: theme.$ink;
     font-size: 1.08rem !important;
     line-height: $leading;
     text-align: justify;
@@ -71,148 +136,383 @@ $page-width: $measure * 1.5 * 1.08;
     height: 1px;
 }
 
-#toc-wrapper {
+// The section bar, as text-pair's text view has it: Previous and Next round the section's place and head, the contents
+// below it in the same panel; it stays at the top of the window
+
+.section-bar {
     position: sticky;
     top: 0;
     z-index: 49;
-    min-height: 31px;
+    margin-top: 0.25rem;
+    border: 1px solid $rule-color;
+    border-top: 3px solid var(--side);
+    border-radius: 3px;
+    background-color: #fff;
 }
 
-#toc-top-bar {
-    position: relative;
-    width: 100%;
-    padding: 2px 0;
+.section-bar.stuck {
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.12);
 }
 
-#toc-wrapper.stuck #toc-top-bar {
-    backdrop-filter: blur(0.5rem);
-    background-color: rgba(255, 255, 255, 0.85);
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+.section-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
 }
 
-#back-to-top {
+.section-label {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.section-position {
+    display: block;
+    color: $muted;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.section-head {
+    display: block;
+    overflow: hidden;
+    color: theme.$ink;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.section-button {
+    flex: 0 0 auto;
+    padding: 0.2rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--side) 65%, transparent);
+    border-radius: 2rem;
+    background-color: #fff;
+    color: var(--side);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.section-button:hover:not(:disabled),
+.section-button[aria-expanded="true"] {
+    border-color: var(--side);
+    background-color: var(--side-tint);
+}
+
+.section-button:focus-visible {
+    outline: 2px solid var(--side);
+    outline-offset: 2px;
+}
+
+.section-button:disabled {
+    border-color: $rule-color;
+    color: $muted;
+    opacity: 0.7;
+}
+
+.section-nav-end {
+    justify-content: space-between;
+    padding: 0;
+}
+
+.section-toc {
     position: absolute;
-    left: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.25s;
-}
-
-#back-to-top.visible {
-    opacity: 1;
-    visibility: visible;
-}
-
-#toc {
-    position: relative;
-}
-
-#toc-content {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: 100%;
-    max-height: 30vh;
-    overflow-y: auto;
-    text-align: justify;
-    line-height: 180%;
+    top: 100%;
+    right: -1px;
+    left: -1px;
     z-index: 50;
-    background: #fff;
+    max-height: min(18rem, 60vh);
+    overflow-y: auto;
+    border: 1px solid $rule-color;
+    border-radius: 0 0 3px 3px;
+    background-color: #fff;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
 }
 
-.toc-div1,
-.toc-div2,
-.toc-div3 {
-    text-indent: -0.9em;
-    margin-bottom: 5px;
+.section-toc .toc-item {
+    display: block;
+    padding: 0.35rem 0.75rem;
+    border-bottom: 1px solid $rule-color;
+    border-radius: 0;
+    color: var(--side) !important;
+    font-size: 0.92rem;
+    line-height: 1.4;
 }
 
-.toc-div1 {
-    padding-left: 0.9em;
+.section-toc .toc-item:hover {
+    background-color: var(--side-tint);
+    box-shadow: none;
 }
 
-.toc-div2 {
-    padding-left: 1.9em;
+.section-toc .toc-item.current-obj {
+    box-shadow: inset 3px 0 0 var(--side);
+    background-color: $well;
+    color: theme.$ink !important;
+    font-weight: 700;
 }
 
-.toc-div3 {
-    padding-left: 2.9em;
+.section-toc .toc-div2 .toc-item {
+    padding-left: 1.75rem;
 }
 
-.toc-div1 > a,
-.toc-div2 > a,
-.toc-div3 > a {
-    padding: 5px 5px 5px 0;
-}
-
-.bullet-point-div1,
-.bullet-point-div2,
-.bullet-point-div3 {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-right: 5px;
-    border: solid 1px;
-}
-
-.bullet-point-div2 {
-    border-width: 2px;
-}
-
-a.current-obj {
-    background: #e8e8e8;
+.section-toc .toc-div3 .toc-item {
+    padding-left: 2.75rem;
 }
 
 .toc-more {
+    padding: 0.4rem;
     text-align: center;
-    margin: 0.25rem 0;
 }
 
+@media (max-width: 575.98px) {
+    .section-nav {
+        flex-wrap: wrap;
+        row-gap: 0.4rem;
+    }
+
+    .section-label {
+        flex-basis: 100%;
+        order: -1;
+    }
+
+    .section-nav .toc-toggle {
+        margin-left: auto;
+    }
+}
+
+// Back to top: a round button in the corner, out of the tab order while hidden
+
+#back-to-top {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 1030;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background-color: var(--side);
+    color: #fff;
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        opacity 0.25s,
+        visibility 0s 0.25s;
+}
+
+#back-to-top.visible {
+    opacity: 0.95;
+    visibility: visible;
+    transition: opacity 0.25s;
+}
+
+#back-to-top:hover {
+    background-color: var(--side-deep);
+}
+
+// The Text reuses tab: earlier or later as two halves of one control, then the texts sharing passages, each with the
+// numbers of its passages
+
 .direction-toggle {
-    display: inline-block;
-    padding: 0.5rem;
+    display: inline-flex;
+    flex-wrap: wrap;
+    margin: 0.25rem 0 1rem;
 }
 
 .direction-option {
-    color: #000 !important;
-}
-
-.direction-option::before {
-    content: "";
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    margin-right: 0.5em;
-    vertical-align: -0.15em;
-    border: 1px solid #888;
-    border-radius: 50%;
-}
-
-.direction-option.selected::before {
-    border: 0.3em solid theme.$button-color;
-}
-
-.docs-cited-list {
-    padding-inline-start: 2rem;
-    line-height: 2rem;
-}
-
-.docs-cited,
-.docs-cited-heads {
+    padding: 0.3rem 0.9rem;
+    border: 1px solid theme.$link-color;
+    background-color: #fff;
     color: theme.$link-color !important;
-    vertical-align: baseline;
-    font-size: inherit !important;
-    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none !important;
 }
 
-.docs-cited-list .docs-cited {
-    text-align: start;
+.direction-option:first-child {
+    border-radius: 2rem 0 0 2rem;
 }
 
-.reuse-heads-title {
-    padding-bottom: 0;
+.direction-option:last-child {
+    margin-left: -1px;
+    border-radius: 0 2rem 2rem 0;
+}
+
+.direction-option.active {
+    background-color: theme.$link-color;
+    color: #fff !important;
+}
+
+.direction-option[aria-disabled="true"] {
+    border-color: $rule-color;
+    color: $muted !important;
+}
+
+.reuse-summary {
+    border: 1px solid $rule-color;
+    border-top: 3px solid $source-color;
+    border-radius: 3px;
+    background-color: #fff;
+}
+
+.reuse-summary.side-target {
+    border-top-color: $target-color;
+}
+
+.summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 1rem;
+    background-color: theme.$paper;
+}
+
+.summary-heading {
+    margin: 0;
+    padding: 0;
+    color: theme.$ink;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.summary-toggle,
+.chip-more {
+    flex: 0 0 auto;
+    padding: 0.1rem 0.7rem;
+    border: 1px solid color-mix(in srgb, theme.$link-color 65%, transparent);
+    border-radius: 2rem;
+    background-color: #fff;
+    color: theme.$link-color;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.summary-toggle:hover,
+.chip-more:hover {
+    background-color: $source-tint;
+}
+
+.summary-list {
+    max-height: 16rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border-top: 1px solid $rule-color;
+    list-style: none;
+}
+
+.summary-list > li {
+    padding: 0.55rem 1rem 0.3rem;
+    border-bottom: 1px solid $rule-color;
+}
+
+.summary-row {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+}
+
+.summary-citation {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.summary-citation .separator,
+.reuse-summary .separator {
+    display: inline-block;
+    margin: 0 0.35rem;
+    font-size: 60%;
+    vertical-align: middle;
+}
+
+.summary-gap {
+    flex: 0 0 auto;
+    color: $muted;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.passage-links {
+    padding-top: 0.35rem;
+}
+
+.passage-chip {
+    min-width: 2rem;
+    margin: 0 0.25rem 0.3rem 0;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid color-mix(in srgb, var(--side) 65%, transparent);
+    border-radius: 2rem;
+    background-color: #fff;
+    color: var(--side);
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.passage-chip:hover {
+    border-color: var(--side);
+    background-color: var(--side-tint);
+}
+
+.passage-chip:focus-visible,
+.summary-toggle:focus-visible,
+.chip-more:focus-visible {
+    outline: 2px solid var(--side);
+    outline-offset: 2px;
+}
+
+.summary-footer {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid $rule-color;
+    background-color: theme.$paper;
+    color: $muted;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 575.98px) {
+    .direction-toggle {
+        display: flex;
+        flex-wrap: nowrap;
+    }
+
+    .direction-option {
+        flex: 1 1 0;
+        padding: 0.3rem 0.6rem;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    .direction-option:first-child {
+        border-radius: 1rem 0 0 1rem;
+    }
+
+    .direction-option:last-child {
+        border-radius: 0 1rem 1rem 0;
+    }
+
+    .summary-citation {
+        white-space: normal;
+    }
+
+    .summary-row {
+        flex-direction: column;
+        gap: 0.15rem;
+    }
 }
 
 .similar-doc-item {
@@ -223,49 +523,53 @@ a.current-obj {
     font-size: inherit !important;
 }
 
-// Passages: a colour 3.2:1 from the black text (1.4.1), a tint on hover, inverted when selected, and a numbered
-// marker (2.1.1)
+// Reused passages, as text-pair marks them: weight and a 1px rule as well as the ink of the text's side (1.4.1), over a
+// wash of it; filled while its card shows; a numbered button at its start opens it (2.1.1)
 
 #main-text [class*="passage-"]:not(.passage-marker):not(.passage-marker-button) {
-    color: theme.$passage-color;
-    background-color: transparent;
-    transition: all 500ms ease;
+    color: var(--side-deep);
+    font-weight: 600;
+    background-color: color-mix(in srgb, var(--side) 7%, transparent);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--side) 65%, transparent);
     cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
 }
 
-#main-text [class*="passage-"]:not(.passage-marker):not(.passage-marker-button):hover {
-    background-color: rgba(theme.$passage-color, 0.12);
-}
-
-#main-text .color-change {
-    background-color: theme.$passage-color !important;
-    color: #fff !important;
+#main-text .passage-active[class*="passage-"]:not(.passage-marker) {
+    background-color: var(--side);
+    box-shadow: none;
+    color: #fff;
 }
 
 #main-text .passage-marker {
     display: inline-block;
-    margin: 0 0.15rem;
-    font-weight: 700;
+    margin: 0 0.25em 0 0.1em;
     font-style: normal;
+    text-indent: 0;
 }
 
 .passage-marker-button {
-    border: 1px solid theme.$passage-color;
-    border-radius: 0.6em;
-    background-color: theme.$paper;
-    color: theme.$passage-color;
-    font-family: "Source Serif 4", serif;
-    font-size: 0.7em;
-    line-height: 1.3;
-    padding: 0 0.35em;
+    padding: 0.12em 0.45em;
+    border: 0;
+    border-radius: 0.7em;
+    background-color: var(--side);
+    color: #fff;
+    font-size: 0.68em;
+    font-weight: 700;
+    line-height: 1.2;
     vertical-align: 0.3em;
     cursor: pointer;
 }
 
-.passage-marker-button:hover,
-.passage-marker-button:focus {
-    background-color: theme.$passage-color;
-    color: #fff;
+.passage-marker-button:hover {
+    background-color: var(--side-deep);
+}
+
+.passage-marker-button:focus-visible {
+    outline: 2px solid var(--side);
+    outline-offset: 2px;
 }
 
 .passage-card {
@@ -273,10 +577,18 @@ a.current-obj {
     max-width: min(550px, calc(100vw - 1rem));
     background-color: #fff;
     border: 1px solid #ccc;
+    border-top: 3px solid var(--other);
     border-radius: 0.375rem;
     font-size: 14px;
     line-height: 1.5;
     text-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #main-text [class*="passage-"],
+    #back-to-top {
+        transition: none;
+    }
 }
 
 // Notes (D6): PL5's pills and popovers

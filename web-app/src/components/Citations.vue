@@ -1,6 +1,6 @@
 <template>
     <span class="citation">
-        <span v-for="(part, index) in parts" :key="index" :style="part.style">
+        <span v-for="(part, index) in parts" :key="index" :style="part.style" :data-field="part.name">
             <PopoverMenu v-if="part.link" trigger-class="citation-link">
                 <template #trigger
                     ><span v-if="part.field" lang="fr">{{ part.field }}</span

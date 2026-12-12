@@ -1,60 +1,55 @@
 <template>
     <div class="reader-nav-sentinel" ref="sentinel" aria-hidden="true"></div>
-    <nav id="toc-wrapper" class="text-center mt-1" :class="{ stuck }" aria-label="Text navigation">
-        <div id="toc-top-bar">
+    <nav id="toc-wrapper" class="section-bar" :class="{ stuck }" aria-label="Sections of this text">
+        <div class="section-nav">
+            <button type="button" id="prev-obj" class="section-button" :disabled="!prev" aria-label="Previous section" @click="go(prev)">
+                <span aria-hidden="true">&larr;</span> Previous
+            </button>
+            <p class="section-label" :title="current?.label">
+                <template v-if="current">
+                    <span class="section-position">Section {{ currentIndex + 1 }} of {{ entries.length }}</span>
+                    <span class="section-head" lang="fr">{{ current.label }}</span>
+                </template>
+            </p>
+            <button type="button" id="next-obj" class="section-button" :disabled="!next" aria-label="Next section" @click="go(next)">
+                Next <span aria-hidden="true">&rarr;</span>
+            </button>
             <button
                 type="button"
-                id="back-to-top"
-                class="btn btn-secondary btn-sm"
-                :class="{ visible: stuck }"
-                :tabindex="stuck ? 0 : -1"
-                :aria-hidden="stuck ? null : 'true'"
-                @click="backToTop"
+                id="show-toc"
+                class="section-button toc-toggle"
+                :disabled="!tocReady"
+                :aria-expanded="tocOpen ? 'true' : 'false'"
+                aria-controls="toc-content"
+                @click="toggleToc"
             >
-                <span class="d-none d-sm-inline-block">Back to top</span>
-                <span class="d-inline-block d-sm-none">Top</span>
+                <span class="d-sm-none">Contents</span><span class="d-none d-sm-inline">Table of contents</span>
             </button>
-            <div class="btn-group btn-group-sm" role="group" aria-label="Sections">
-                <button type="button" id="prev-obj" class="btn btn-secondary" :disabled="!prev" aria-label="Previous section" @click="go(prev)">&lt;</button>
-                <button
-                    type="button"
-                    id="show-toc"
-                    class="btn btn-secondary"
-                    :disabled="!tocReady"
-                    :aria-expanded="tocOpen ? 'true' : 'false'"
-                    aria-controls="toc-content"
-                    @click="toggleToc"
-                >
-                    Table of contents
-                </button>
-                <button type="button" id="next-obj" class="btn btn-secondary" :disabled="!next" aria-label="Next section" @click="go(next)">&gt;</button>
+        </div>
+        <div id="toc-content" ref="tocPanel" class="section-toc" v-if="tocOpen" @keydown.esc="closeToc(true)">
+            <div class="toc-more before" v-if="start > 0">
+                <button type="button" class="section-button" @click="loadBefore">Show earlier entries</button>
+            </div>
+            <ul class="list-unstyled mb-0" lang="fr">
+                <li v-for="element in visibleEntries" :key="element.philo_id" :class="`toc-${element.philo_type}`">
+                    <router-link
+                        :to="entryLink(element.philo_id)"
+                        class="toc-item"
+                        :class="{ 'current-obj': element.philo_id === currentPhiloId }"
+                        :aria-current="element.philo_id === currentPhiloId ? 'page' : null"
+                        @click="closeToc(false)"
+                        >{{ element.label }}</router-link
+                    >
+                </li>
+            </ul>
+            <div class="toc-more after" v-if="end < entries.length">
+                <button type="button" class="section-button" @click="loadAfter">Show later entries</button>
             </div>
         </div>
-        <div id="toc">
-            <Transition name="slide-fade">
-                <div id="toc-content" ref="tocPanel" class="card p-3 shadow" v-if="tocOpen" @keydown.esc="closeToc(true)">
-                    <div class="toc-more before" v-if="start > 0">
-                        <button type="button" class="btn btn-secondary btn-sm" @click="loadBefore">Show earlier entries</button>
-                    </div>
-                    <ul class="list-unstyled mb-0" lang="fr">
-                        <li v-for="element in visibleEntries" :key="element.philo_id" :class="`toc-${element.philo_type}`">
-                            <span :class="`bullet-point-${element.philo_type}`" aria-hidden="true"></span>
-                            <router-link
-                                :to="entryLink(element.philo_id)"
-                                :class="{ 'current-obj': element.philo_id === currentPhiloId }"
-                                :aria-current="element.philo_id === currentPhiloId ? 'page' : null"
-                                @click="closeToc(false)"
-                                >{{ element.label }}</router-link
-                            >
-                        </li>
-                    </ul>
-                    <div class="toc-more after" v-if="end < entries.length">
-                        <button type="button" class="btn btn-secondary btn-sm" @click="loadAfter">Show later entries</button>
-                    </div>
-                </div>
-            </Transition>
-        </div>
     </nav>
+    <button type="button" id="back-to-top" class="btn btn-sm" :class="{ visible: stuck }" aria-label="Back to top" @click="backToTop">
+        <span aria-hidden="true">&uarr;</span><span class="d-none d-sm-inline ms-1" aria-hidden="true">Back to top</span>
+    </button>
 </template>
 
 <script setup>
@@ -90,6 +85,8 @@ watch(
 );
 
 const visibleEntries = computed(() => props.entries.slice(start.value, end.value));
+const currentIndex = computed(() => props.entries.findIndex((entry) => entry.philo_id === props.currentPhiloId));
+const current = computed(() => (props.tocReady ? props.entries[currentIndex.value] : null));
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function entryLink(philoId) {
@@ -105,10 +102,10 @@ async function toggleToc() {
     tocOpen.value = !tocOpen.value;
     if (!tocOpen.value) return;
     await nextTick();
-    const current = tocPanel.value?.querySelector(".current-obj");
-    if (current) {
-        tocPanel.value.scrollTop = current.offsetTop - tocPanel.value.clientHeight / 2;
-        current.focus({ preventScroll: true });
+    const item = tocPanel.value?.querySelector(".current-obj");
+    if (item) {
+        tocPanel.value.scrollTop = item.offsetTop - tocPanel.value.clientHeight / 2;
+        item.focus({ preventScroll: true });
     }
 }
 

@@ -1,5 +1,5 @@
 <template>
-    <div class="my-4 reader" :data-db="philoDb">
+    <div class="my-4 reader" :class="side && `text-side-${side}`" :data-db="philoDb">
         <div class="reader-column">
             <h1 class="h5 text-center mb-4 reader-title" v-if="docMetadata">
                 <Citations :doc-pair="docMetadata" :direction="direction" :philo-db="philoDb" />
@@ -15,6 +15,8 @@
                 :docs-cited="docsCited"
                 :reuse-direction="reuseDirection"
                 :intertextual="route.query.intertextual"
+                :intertextual-metadata="intertextualMetadata || []"
+                :own-date="String(docMetadata?.[`${dbPrefix}date`] || '')"
                 @go-to-passage="goToPassage"
             />
             <div class="alert alert-danger mt-4" role="alert" v-if="loadError">
@@ -53,6 +55,14 @@
                         @open-passage="openPassage"
                     />
                 </article>
+                <nav class="section-nav section-nav-end mb-4" aria-label="Sections of this text, end of section" v-if="text !== null">
+                    <button type="button" class="section-button" :disabled="!prev" aria-label="Previous section" @click="goToSection(prev)">
+                        <span aria-hidden="true">&larr;</span> Previous
+                    </button>
+                    <button type="button" class="section-button" :disabled="!next" aria-label="Next section" @click="goToSection(next)">
+                        Next <span aria-hidden="true">&rarr;</span>
+                    </button>
+                </nav>
             </div>
             <AccessControl v-else />
         </div>
@@ -86,7 +96,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { hubApi, http, philoUrl } from "@/api.js";
 import AccessControl from "@/components/AccessControl.vue";
 import Citations from "@/components/Citations.vue";
@@ -103,6 +113,7 @@ import ReaderTabs from "./ReaderTabs.vue";
 import ReaderText from "./ReaderText.vue";
 
 const route = useRoute();
+const router = useRouter();
 const readerText = ref(null);
 const reuseDialog = ref(null);
 const similarDialog = ref(null);
@@ -131,6 +142,7 @@ const toc = reactive({ docId: null, elements: [], position: 0, ready: false });
 
 const currentPhiloId = computed(() => route.params.doc.split("/").join(" ").trim());
 const dbPrefix = computed(() => (direction.value ? `${direction.value}_` : ""));
+const side = computed(() => (["source", "target"].includes(direction.value) && intertextualMetadata.value?.length ? direction.value : null));
 
 usePageTitle(() =>
     docMetadata.value
@@ -243,6 +255,10 @@ function openPassage(group) {
 function goToPassage(passageid) {
     const n = intertextualMetadata.value.findIndex((group) => group.some((passage) => passage.passageid == passageid));
     readerText.value?.scrollToPassage(n);
+}
+
+function goToSection(philoId) {
+    router.push(`/navigate/${philoDb.value}/${philoId.split(/[- ]/).join("/")}`);
 }
 
 function lookUp(event) {

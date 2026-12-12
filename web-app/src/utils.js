@@ -97,10 +97,10 @@ export function citationParts(docPair, db, { direction, nolink } = {}) {
             !nolink &&
             ((objectLevel == "doc" && field == "title") ||
                 ((objectLevel == "div1" || objectLevel == "div2") && field == "head"));
-        parts.push({ field: value, style: appConfig.styles[field], link });
+        parts.push({ name: field, field: value, style: appConfig.styles[field], link });
     }
     if (noDate && typeof docPair.year != "undefined") {
-        parts.push({ field: docPair.year, style: appConfig.styles.date, link: false });
+        parts.push({ name: "year", field: docPair.year, style: appConfig.styles.date, link: false });
     }
     return parts.map((part, index) => ({
         ...part,
