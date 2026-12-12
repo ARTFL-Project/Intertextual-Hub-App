@@ -102,8 +102,18 @@ async function showCard(n, anchor) {
             { name: "offset", options: { offset: [0, margin ? 24 : 8] } },
             { name: "flip", enabled: !margin },
             { name: "preventOverflow", options: { padding: 8, tether: !margin } },
+            { name: "fitRoom", enabled: true, phase: "beforeRead", fn: ({ state }) => fitRoom(state, !!margin) },
         ],
     });
+}
+
+// No taller than the window beside the page, or than the larger room above or below the passage: the card scrolls
+function fitRoom(state, beside) {
+    const el = state.elements.popper;
+    const box = state.elements.reference.getBoundingClientRect();
+    const room = beside ? window.innerHeight - 16 : Math.max(box.top, window.innerHeight - box.bottom) - 24;
+    el.style.maxHeight = `${room}px`;
+    state.rects.popper.height = Math.min(el.offsetHeight - el.clientHeight + el.scrollHeight, room);
 }
 
 // The card beside the page, level with the passage, where the margin has room for it; above the passage otherwise

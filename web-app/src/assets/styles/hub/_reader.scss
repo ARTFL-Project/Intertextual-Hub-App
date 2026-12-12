@@ -588,6 +588,7 @@ $well: #f1ebe3;
 .passage-card {
     z-index: 1040;
     max-width: min(550px, calc(100vw - 1rem));
+    overflow-y: auto;
     background-color: #fff;
     border: 1px solid #ccc;
     border-top: 3px solid var(--other);
