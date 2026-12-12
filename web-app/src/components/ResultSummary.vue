@@ -1,9 +1,13 @@
 <template>
     <div class="mt-4 position-relative">
         <h1 class="visually-hidden">Text reuse results</h1>
-        <h2 class="h5" v-if="results" role="status">
-            Showing matches {{ currentStart + 1 }}-{{ currentStart + results.length }} of {{ count }}
-        </h2>
+        <div role="status">
+            <h2 class="h5" v-if="!loading && results">
+                <template v-if="failed">The search could not be completed.</template>
+                <template v-else-if="count == 0">No matches found.</template>
+                <template v-else>Showing matches {{ currentStart + 1 }}-{{ currentStart + results.length }} of {{ count }}</template>
+            </h2>
+        </div>
         <div v-if="loading" class="text-center loading-overlay"><ProgressSpinner lg /></div>
         <ol class="list-unstyled" v-if="results">
             <li class="card mt-4 mb-4 shadow-sm reuse-pair" v-for="(documentPair, index) in results" :key="documentPair.pairid">
@@ -54,7 +58,7 @@
                 </Transition>
             </li>
         </ol>
-        <nav aria-label="Result pages" v-if="!loading && results" class="overflow-auto">
+        <nav aria-label="Result pages" v-if="!loading && results && count > 0" class="overflow-auto">
             <ul class="pagination justify-content-center flex-wrap">
                 <li class="page-item" :class="{ disabled: currentPage == 1 }">
                     <router-link class="page-link" :to="pageLink(1)" :aria-disabled="currentPage == 1 ? 'true' : null">First</router-link>
@@ -99,6 +103,7 @@ const passageErrors = ref([]);
 const count = ref(0);
 const currentStart = ref(0);
 const loading = ref(false);
+const failed = ref(false);
 
 usePageTitle(() => [route.query.source_author || route.query.target_author || route.query.source_title, "Text reuse"]);
 
@@ -115,6 +120,8 @@ function fetchResults() {
     hideForms();
     const current = ++request;
     results.value = [];
+    count.value = 0;
+    failed.value = false;
     loading.value = true;
     http.get(hubApi(`search_alignments?${paramsToUrlString(route.query)}`))
         .then((response) => {
@@ -126,7 +133,7 @@ function fetchResults() {
             passageErrors.value = results.value.map(() => false);
         })
         .catch(() => {
-            if (current == request) results.value = [];
+            if (current == request) failed.value = true;
         })
         .finally(() => {
             if (current == request) loading.value = false;

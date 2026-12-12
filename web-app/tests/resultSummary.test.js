@@ -1,6 +1,6 @@
 import { flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { reactive } from "vue";
+import { nextTick, reactive } from "vue";
 
 const route = reactive({ name: "SeqPairResultsSummary", fullPath: "/seq-pair/search?source_author=Rousseau", query: { source_author: "Rousseau" } });
 const pair = (pairid) => ({
@@ -15,6 +15,7 @@ const pair = (pairid) => ({
 });
 const searches = {
     Rousseau: { data: { count: 2, results: [pair("good"), pair("orphan")] } },
+    Nobody: { data: { count: 0, results: [] } },
 };
 
 vi.mock("vue-router", () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }));
@@ -41,6 +42,13 @@ import ResultSummary from "../src/components/ResultSummary.vue";
 
 const stubs = { RouterLink: RouterLinkStub, Citations: true, PassagePair: true, ProgressSpinner: true };
 
+async function searchFor(wrapper, author) {
+    route.query = author ? { source_author: author } : {};
+    route.fullPath = `/seq-pair/search?source_author=${author}`;
+    await nextTick();
+    await flushPromises();
+}
+
 describe("ResultSummary", () => {
     it("tells when a pair's passages cannot be retrieved", async () => {
         route.query = { source_author: "Rousseau" };
@@ -57,4 +65,17 @@ describe("ResultSummary", () => {
         expect(buttons[0].attributes("aria-expanded")).toBe("true");
     });
 
+    it("says no matches, or a failed search, instead of a range and a pager", async () => {
+        route.query = { source_author: "Rousseau" };
+        const wrapper = mount(ResultSummary, { global: { stubs } });
+        await flushPromises();
+        expect(wrapper.find("h2").text()).toBe("Showing matches 1-2 of 2");
+        await searchFor(wrapper, "Nobody");
+        expect(wrapper.find("h2").text()).toBe("No matches found.");
+        expect(wrapper.find("nav").exists()).toBe(false);
+        await searchFor(wrapper, "Rousseau");
+        await searchFor(wrapper, "");
+        expect(wrapper.find("h2").text()).toBe("The search could not be completed.");
+        expect(wrapper.find("nav").exists()).toBe(false);
+    });
 });
