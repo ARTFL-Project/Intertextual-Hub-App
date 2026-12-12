@@ -70,7 +70,11 @@
                 </div>
             </template>
             <template #evolution>
-                <div class="row mt-4 g-0 justify-content-center align-items-center" v-if="wordMovers && !singlePeriod">
+                <div class="mt-4" v-if="singlePeriod">The term <b lang="fr">{{ word }}</b> only occurs in {{ singlePeriod }}</div>
+                <div class="mt-4" v-else-if="vectorsFailed" role="status">
+                    No evolution over time is available for <b lang="fr">{{ word }}</b>.
+                </div>
+                <div class="row mt-4 g-0 justify-content-center align-items-center" v-else-if="wordMovers">
                     <div class="col-12 col-md-4 col-lg-2 offset-lg-4">
                         <h2 class="h4 ps-3">Overall evolution:</h2>
                     </div>
@@ -85,7 +89,6 @@
                         </p>
                     </div>
                 </div>
-                <div class="mt-4" v-else>The term <b lang="fr">{{ word }}</b> only occurs in {{ singlePeriod }}</div>
                 <div class="mt-4" v-if="periodPairs">
                     <div class="row" v-for="periodPair in periodPairs" :key="`${periodPair.start.period}-${word}`">
                         <div class="col-12 col-md-5">
@@ -186,6 +189,7 @@ const similarWords = ref([]);
 const singlePeriod = ref(null);
 const wordMovers = ref(null);
 const periodPairs = ref([]);
+const vectorsFailed = ref(false);
 
 const word = computed(() => unidecode(route.params.word || ""));
 usePageTitle(() => [word.value, "Word usage"]);
@@ -227,6 +231,10 @@ function fetchData() {
     hideForms();
     loading.value = true;
     const routeWord = route.params.word;
+    wordMovers.value = null;
+    periodPairs.value = [];
+    singlePeriod.value = null;
+    vectorsFailed.value = false;
     http.get(topologicApi(`get_word_data/${model}/${unidecode(routeWord)}`))
         .then(({ data }) => {
             if (current != request) return;
@@ -266,17 +274,15 @@ function fetchData() {
             periodPairs.value = pairs;
             if (pairs.length === 0) singlePeriod.value = `${periods[0]}-${parseInt(periods[0]) + 25}`;
         })
-        .catch(() => {});
+        .catch(() => {
+            if (current == request) vectorsFailed.value = true;
+        });
 }
 
 watch(
     () => route.params.word,
-    (value, old) => {
+    (value) => {
         if (value === undefined || route.name != "wordUse") return;
-        if (old !== undefined) {
-            wordMovers.value = [];
-            periodPairs.value = [];
-        }
         fetchData();
     },
     { immediate: true }
