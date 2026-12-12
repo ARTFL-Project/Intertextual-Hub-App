@@ -18,10 +18,12 @@
                         {{ documentPair.passage_number }} common {{ pluralize("passage", documentPair.passage_number) }}
                     </h3>
                     <div class="pair-citations">
-                        <div class="p-3 pair-source">
+                        <div class="p-3 pair-source side-source">
+                            <p class="side-label mb-1">Earlier</p>
                             <Citations :philo-db="documentPair.source_philo_db" :doc-pair="documentPair" direction="source" />
                         </div>
-                        <div class="p-3">
+                        <div class="p-3 side-target">
+                            <p class="side-label mb-1">Later</p>
                             <Citations :philo-db="documentPair.target_philo_db" :doc-pair="documentPair" direction="target" />
                         </div>
                     </div>

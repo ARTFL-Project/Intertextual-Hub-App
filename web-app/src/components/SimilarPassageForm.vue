@@ -7,7 +7,7 @@
                         v-for="direction in ['source', 'target']"
                         :key="direction"
                         class="col-12 col-md-6"
-                        :class="{ 'reuse-target-column': direction == 'target' }"
+                        :class="[`side-${direction}`, { 'reuse-target-column': direction == 'target' }]"
                     >
                         <fieldset>
                             <legend class="h6 text-center pb-2 reuse-legend">{{ direction == "source" ? "Source" : "Target" }}</legend>
