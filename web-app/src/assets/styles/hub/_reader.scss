@@ -1,14 +1,70 @@
 @use "../pl5/theme.module.scss" as theme;
 
-// The reading view: today's full-width column, in PL5's text face
+// The reading view: PL5's text page (5.2.12's TextNavigation.vue), its book page at a 37em measure, in a column as
+// wide as PL5's (col-12 col-sm-10 offset-sm-1 col-lg-8 offset-lg-2) and no wider than the page
+
+$measure: 37em;
+$leading: 1.72;
+$page-width: $measure * 1.5 * 1.08;
+
+.reader-column {
+    margin-inline: auto;
+}
+
+@media (min-width: 576px) {
+    .reader-column {
+        width: calc((100% + 1.5rem) * 10 / 12 - 1.5rem);
+    }
+}
+
+@media (min-width: 992px) {
+    .reader-column {
+        width: calc((100% + 1.5rem) * 8 / 12 - 1.5rem);
+    }
+}
+
+.reader-column > * {
+    max-width: calc(#{$page-width / 1em} * 1rem);
+    margin-inline: auto;
+}
+
+.reader-column > .reader-title {
+    max-width: $measure;
+}
 
 .reader-hint {
-    font-size: 80%;
+    font-size: 85%;
     text-align: center;
 }
 
-.reader-card {
-    overflow: visible;
+.reader .text-page {
+    width: 100%;
+    max-width: $measure * 1.5;
+    min-width: min-content;
+    margin: 0 auto;
+    padding: 2.5rem max(2rem, min((100% - $measure) / 2, $measure / 4)) 3rem;
+    background-color: theme.$paper;
+    color: #000;
+    font-size: 1.08rem !important;
+    line-height: $leading;
+    text-align: justify;
+}
+
+.text-page .text {
+    font-size: inherit;
+    line-height: inherit;
+}
+
+@media (max-width: 575.98px) {
+    .reader .text-page {
+        padding: 1.75rem 1.1rem 2rem;
+    }
+
+    .reader .text-page,
+    #main-text .xml-lb,
+    #main-text .xml-l {
+        text-align: start;
+    }
 }
 
 .reader-nav-sentinel {
@@ -151,6 +207,10 @@ a.current-obj {
     text-decoration: none;
 }
 
+.docs-cited-list .docs-cited {
+    text-align: start;
+}
+
 .reuse-heads-title {
     padding-bottom: 0;
 }
@@ -168,7 +228,7 @@ a.current-obj {
 
 #main-text [class*="passage-"]:not(.passage-marker):not(.passage-marker-button) {
     color: theme.$passage-color;
-    background-color: #fff;
+    background-color: transparent;
     transition: all 500ms ease;
     cursor: pointer;
 }
@@ -192,7 +252,7 @@ a.current-obj {
 .passage-marker-button {
     border: 1px solid theme.$passage-color;
     border-radius: 0.6em;
-    background-color: #fff;
+    background-color: theme.$paper;
     color: theme.$passage-color;
     font-family: "Source Serif 4", serif;
     font-size: 0.7em;
@@ -210,11 +270,13 @@ a.current-obj {
 
 .passage-card {
     z-index: 1040;
-    max-width: 550px;
+    max-width: min(550px, calc(100vw - 1rem));
     background-color: #fff;
     border: 1px solid #ccc;
     border-radius: 0.375rem;
     font-size: 14px;
+    line-height: 1.5;
+    text-align: start;
 }
 
 // Notes (D6): PL5's pills and popovers
@@ -263,39 +325,78 @@ a.current-obj {
     line-height: initial;
 }
 
-// Page breaks: today's centred --785-- line and [page 785] link, on 5.2.12's output (L-optional default)
+// Page breaks and running heads: PL5's rule across the page, its page link a pill; a bare page number between the rules
 
-#main-text .xml-pb,
-#main-text .xml-pb-image {
+#main-text .xml-pb-image,
+#main-text .xml-pb {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.25rem 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.8em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-indent: 0;
+}
+
+#main-text .xml-pb-image:empty,
+#main-text .xml-pb:empty {
+    gap: 0;
+}
+
+#main-text .xml-pb-image::before,
+#main-text .xml-pb-image::after,
+#main-text .xml-pb::before,
+#main-text .xml-pb::after {
+    content: "";
+    flex: 1 1 auto;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+#main-text .xml-pb[n]:empty::after {
+    content: attr(n);
+    flex: 0 0 auto;
+    padding-left: 1rem;
+    border: 0;
+}
+
+#main-text .xml-pb[n]:empty {
+    background: linear-gradient(var(--bs-border-color), var(--bs-border-color)) right / calc(50% - 1.5em) 1px no-repeat;
+}
+
+#main-text .xml-pb-image a {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid rgba(theme.$link-color, 0.55);
+    border-radius: 2rem;
+    color: theme.$link-color;
+    text-decoration: none;
+}
+
+#main-text .xml-pb-image a:hover,
+#main-text .xml-pb-image a:focus-visible {
+    border-color: theme.$link-color;
+    background-color: rgba(theme.$link-color, 0.08);
+}
+
+#main-text .xml-milestone[type="runhead"] {
     display: block;
-    text-align: center;
-    margin: 10px;
-}
-
-#main-text .xml-pb::before {
-    content: "-" attr(n) "-";
-    white-space: pre;
-}
-
-#main-text .xml-pb-image.pb-bare::before {
-    content: "--";
-}
-
-#main-text .xml-pb-image.pb-bare::after {
-    content: "--";
-}
-
-#main-text .page-image-link {
-    margin-top: 10px;
+    margin: -0.5rem 0 1rem;
     text-align: center;
 }
 
-#main-text .pb-link-bare::before {
-    content: "[";
+#main-text .xml-milestone[type="runhead"]::before {
+    content: attr(n);
+    color: var(--bs-secondary-color);
+    font-size: 0.75em;
+    font-variant: small-caps;
+    letter-spacing: 0.08em;
 }
 
-#main-text .pb-link-bare::after {
-    content: "]";
+// ap's session dates, as the Hub's PL5 theme shows them
+.reader[data-db="ap"] #main-text .xml-date[value]::after {
+    content: " {" attr(value) "} ";
 }
 
 #main-text .inline-img {
@@ -310,7 +411,7 @@ a.current-obj {
 // PhiloLogic's markup, as TextNavigation.vue styled it
 
 #main-text p {
-    margin-bottom: 0.5rem;
+    margin-bottom: $leading * 0.5em;
 }
 
 #main-text .xml-castitem::after {
@@ -325,10 +426,26 @@ a.current-obj {
 }
 
 #main-text b.headword {
-    font-weight: 700 !important;
-    font-size: 130%;
     display: block;
-    margin-top: 20px;
+    margin: 1.75em 0 0.75em;
+    color: theme.$header-color;
+    font-size: 1.05em;
+    font-weight: 600 !important;
+    font-variant: small-caps;
+    letter-spacing: 0.03em;
+    line-height: 1.3;
+    text-align: start;
+    text-wrap: balance;
+}
+
+#main-text b.headword[aria-level="2"] {
+    margin-bottom: 1.25em;
+    font-size: 1.4em;
+    text-align: center;
+}
+
+#main-text b.headword[aria-level="3"] {
+    font-size: 1.2em;
 }
 
 #main-text .xml-lb,

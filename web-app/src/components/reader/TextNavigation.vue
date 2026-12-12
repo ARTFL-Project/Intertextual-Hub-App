@@ -1,59 +1,61 @@
 <template>
-    <div class="my-4 reader">
-        <h1 class="h5 text-center mb-4" v-if="docMetadata">
-            <Citations :doc-pair="docMetadata" :direction="direction" :philo-db="philoDb" />
-        </h1>
-        <ReaderTabs
-            v-model:tab-index="tabIndex"
-            :db="philoDb"
-            :doc="route.params.doc"
-            :similar-docs="similarDocs"
-            :loading="simDocsLoading"
-            :source-count="sourceReuseCount"
-            :target-count="targetReuseCount"
-            :docs-cited="docsCited"
-            :reuse-direction="reuseDirection"
-            :intertextual="route.query.intertextual"
-            @go-to-passage="goToPassage"
-        />
-        <div class="alert alert-danger mt-4" role="alert" v-if="loadError">
-            This text could not be loaded ({{ loadError }}).
-            <router-link to="/">Go back to the Intertextual Hub's home page</router-link> or try again later.
-        </div>
-        <div class="card mt-4 pt-3 shadow-sm reader-card" v-else-if="accessGranted">
-            <p class="reader-hint mb-0">To look up a word in a dictionary, select the word and press 'd' on your keyboard.</p>
-            <p class="reader-hint mb-0">
-                To find documents similar to a particular passage, select the passage and press 's' on your keyboard.
-            </p>
-            <ReaderNavBar
+    <div class="my-4 reader" :data-db="philoDb">
+        <div class="reader-column">
+            <h1 class="h5 text-center mb-4 reader-title" v-if="docMetadata">
+                <Citations :doc-pair="docMetadata" :direction="direction" :philo-db="philoDb" />
+            </h1>
+            <ReaderTabs
+                v-model:tab-index="tabIndex"
                 :db="philoDb"
-                :prev="prev"
-                :next="next"
-                :entries="toc.elements"
-                :position="toc.position"
-                :toc-ready="toc.ready"
-                :current-philo-id="currentPhiloId"
+                :doc="route.params.doc"
+                :similar-docs="similarDocs"
+                :loading="simDocsLoading"
+                :source-count="sourceReuseCount"
+                :target-count="targetReuseCount"
+                :docs-cited="docsCited"
+                :reuse-direction="reuseDirection"
+                :intertextual="route.query.intertextual"
+                @go-to-passage="goToPassage"
             />
-            <div class="mt-2 p-3 text-justify">
-                <div v-if="text === null && !loadError" class="text-center"><ProgressSpinner lg /></div>
-                <ReaderText
-                    ref="readerText"
-                    :html="text"
-                    :db="philoDb"
-                    :philo-id="currentPhiloId"
-                    :direction="direction || ''"
-                    :pairid="route.query.pairid || ''"
-                    :byte="route.query.byte || ''"
-                    :hash="route.hash"
-                    :intertextual-metadata="intertextualMetadata || []"
-                    :pages="pages"
-                    :graphics="graphics"
-                    @shortcut="lookUp"
-                    @open-passage="openPassage"
-                />
+            <div class="alert alert-danger mt-4" role="alert" v-if="loadError">
+                This text could not be loaded ({{ loadError }}).
+                <router-link to="/">Go back to the Intertextual Hub's home page</router-link> or try again later.
             </div>
+            <div class="mt-4" v-else-if="accessGranted">
+                <ReaderNavBar
+                    :db="philoDb"
+                    :prev="prev"
+                    :next="next"
+                    :entries="toc.elements"
+                    :position="toc.position"
+                    :toc-ready="toc.ready"
+                    :current-philo-id="currentPhiloId"
+                />
+                <p class="reader-hint mb-0 mt-2">To look up a word in a dictionary, select the word and press 'd' on your keyboard.</p>
+                <p class="reader-hint">
+                    To find documents similar to a particular passage, select the passage and press 's' on your keyboard.
+                </p>
+                <article class="card text-view text-page mt-2 mb-4 shadow">
+                    <div v-if="text === null && !loadError" class="text-center"><ProgressSpinner lg /></div>
+                    <ReaderText
+                        ref="readerText"
+                        :html="text"
+                        :db="philoDb"
+                        :philo-id="currentPhiloId"
+                        :direction="direction || ''"
+                        :pairid="route.query.pairid || ''"
+                        :byte="route.query.byte || ''"
+                        :hash="route.hash"
+                        :intertextual-metadata="intertextualMetadata || []"
+                        :pages="pages"
+                        :graphics="graphics"
+                        @shortcut="lookUp"
+                        @open-passage="openPassage"
+                    />
+                </article>
+            </div>
+            <AccessControl v-else />
         </div>
-        <AccessControl v-else />
         <HubModal id="text-reuse" ref="reuseDialog" title="Intertextual Links">
             <div v-if="intertextualPassages">
                 <PassagePair

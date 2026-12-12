@@ -91,11 +91,33 @@ async function showCard(n, anchor) {
     if (!cardEl.value) return;
     if (anchor.tagName == "BUTTON") anchor.setAttribute("aria-describedby", cardId);
     popper?.destroy();
-    popper = createPopper(anchor, cardEl.value, {
-        placement: "top",
+    const margin = marginBeside(anchor);
+    cardEl.value.style.maxWidth = margin ? `${margin.width}px` : "";
+    popper = createPopper(margin?.reference || anchor, cardEl.value, {
+        placement: margin ? "right-start" : "top",
         strategy: "fixed",
-        modifiers: [{ name: "offset", options: { offset: [0, 8] } }, { name: "flip" }, { name: "preventOverflow", options: { padding: 8 } }],
+        modifiers: [
+            { name: "offset", options: { offset: [0, margin ? 24 : 8] } },
+            { name: "flip", enabled: !margin },
+            { name: "preventOverflow", options: { padding: 8, tether: !margin } },
+        ],
     });
+}
+
+// The card beside the page, level with the passage, where the margin has room for it; above the passage otherwise
+function marginBeside(anchor) {
+    const page = textRoot.value?.closest(".text-page");
+    const width = page ? Math.min(420, window.innerWidth - page.getBoundingClientRect().right - 48) : 0;
+    if (width < 260) return null;
+    const reference = {
+        contextElement: anchor,
+        getBoundingClientRect() {
+            const top = anchor.getBoundingClientRect().top;
+            const right = page.getBoundingClientRect().right;
+            return { top, bottom: top, left: right, right, width: 0, height: 0, x: right, y: top };
+        },
+    };
+    return { reference, width };
 }
 
 function hideCard() {
@@ -108,6 +130,7 @@ function hideCard() {
 
 function hideCardSoon() {
     clearTimeout(hideTimer);
+    if (card.anchor && card.anchor === document.activeElement) return;
     hideTimer = setTimeout(hideCard, 300);
 }
 
