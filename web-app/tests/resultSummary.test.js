@@ -1,0 +1,60 @@
+import { flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
+import { describe, expect, it, vi } from "vitest";
+import { reactive } from "vue";
+
+const route = reactive({ name: "SeqPairResultsSummary", fullPath: "/seq-pair/search?source_author=Rousseau", query: { source_author: "Rousseau" } });
+const pair = (pairid) => ({
+    pairid,
+    passage_number: 1,
+    source_philo_db: "frc",
+    target_philo_db: "marat",
+    source_philo_id: "1 0 0 0 0 0 0",
+    target_philo_id: "2 0 0 0 0 0 0",
+    source_author: "Rousseau",
+    target_author: "Marat",
+});
+const searches = {
+    Rousseau: { data: { count: 2, results: [pair("good"), pair("orphan")] } },
+};
+
+vi.mock("vue-router", () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/api.js", async () => {
+    const actual = await vi.importActual("@/api.js");
+    return {
+        ...actual,
+        http: {
+            get: vi.fn((url) => {
+                if (url.includes("search_alignments")) {
+                    const author = new URL(url, "http://x").searchParams.get("source_author");
+                    return author in searches ? Promise.resolve(searches[author]) : Promise.reject({ response: { status: 500 } });
+                }
+                if (url.endsWith("retrieve_passages/good")) {
+                    return Promise.resolve({ data: [{ passageid: "p1", source_passage: "a", target_passage: "b" }] });
+                }
+                return Promise.reject({ response: { status: 404 } });
+            }),
+        },
+    };
+});
+
+import ResultSummary from "../src/components/ResultSummary.vue";
+
+const stubs = { RouterLink: RouterLinkStub, Citations: true, PassagePair: true, ProgressSpinner: true };
+
+describe("ResultSummary", () => {
+    it("tells when a pair's passages cannot be retrieved", async () => {
+        route.query = { source_author: "Rousseau" };
+        const wrapper = mount(ResultSummary, { global: { stubs } });
+        await flushPromises();
+        const buttons = wrapper.findAll(".pair-toggle button");
+        await buttons[1].trigger("click");
+        await flushPromises();
+        expect(wrapper.findAll(".reuse-pair")[1].find("[role=alert]").text()).toBe("The passages of this pair could not be retrieved.");
+        expect(buttons[1].attributes("aria-expanded")).toBe("false");
+        await buttons[0].trigger("click");
+        await flushPromises();
+        expect(wrapper.findAll(".reuse-pair")[0].find("[role=alert]").exists()).toBe(false);
+        expect(buttons[0].attributes("aria-expanded")).toBe("true");
+    });
+
+});

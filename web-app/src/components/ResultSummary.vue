@@ -31,6 +31,9 @@
                         >
                             {{ pluralize(passages[index] ? "Hide passage" : "Show passage", documentPair.passage_number) }}
                         </button>
+                        <p class="text-danger small mt-2 mb-0" role="alert" v-if="passageErrors[index]">
+                            The passages of this pair could not be retrieved.
+                        </p>
                     </div>
                 </div>
                 <Transition name="slide-fade">
@@ -92,6 +95,7 @@ import ProgressSpinner from "./ProgressSpinner.vue";
 const route = useRoute();
 const results = ref(null);
 const passages = ref([]);
+const passageErrors = ref([]);
 const count = ref(0);
 const currentStart = ref(0);
 const loading = ref(false);
@@ -119,6 +123,7 @@ function fetchResults() {
             results.value = response.data.results;
             currentStart.value = parseInt(route.query.start) || 0;
             passages.value = results.value.map(() => null);
+            passageErrors.value = results.value.map(() => false);
         })
         .catch(() => {
             if (current == request) results.value = [];
@@ -133,14 +138,19 @@ function togglePassages(documentPair, index) {
         passages.value[index] = null;
         return;
     }
-    http.get(hubApi(`retrieve_passages/${documentPair.pairid}`)).then((response) => {
-        response.data[0].metadata = Object.fromEntries(
-            ["source", "target"].flatMap((d) =>
-                ["author", "title", "head", "date"].map((f) => [`${d}_${f}`, documentPair[`${d}_${f}`]])
-            )
-        );
-        passages.value[index] = response.data;
-    });
+    passageErrors.value[index] = false;
+    http.get(hubApi(`retrieve_passages/${documentPair.pairid}`))
+        .then((response) => {
+            response.data[0].metadata = Object.fromEntries(
+                ["source", "target"].flatMap((d) =>
+                    ["author", "title", "head", "date"].map((f) => [`${d}_${f}`, documentPair[`${d}_${f}`]])
+                )
+            );
+            passages.value[index] = response.data;
+        })
+        .catch(() => {
+            passageErrors.value[index] = true;
+        });
 }
 
 watch(() => route.fullPath, () => route.name == "SeqPairResultsSummary" && fetchResults(), { immediate: true });
