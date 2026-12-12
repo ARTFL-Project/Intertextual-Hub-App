@@ -33,3 +33,37 @@ describe("the table of contents (N-5, D18)", () => {
         expect(wrapper.find("#toc-content").exists()).toBe(false);
     });
 });
+
+describe("the section bar's label", () => {
+    const entries = [
+        { philo_id: "1 1", philo_type: "div1", label: "Séance du 4 août" },
+        { philo_id: "1 1 1", philo_type: "div2", label: "Décret" },
+        { philo_id: "1 2", philo_type: "div1", label: "Séance du 5 août" },
+    ];
+    const mountBar = (props) =>
+        mount(ReaderNavBar, {
+            props: { db: "ap", prev: "", next: "", entries, position: 1, tocReady: true, currentPhiloId: "1 1 1", ...props },
+            global: { stubs: { RouterLink: RouterLinkStub } },
+        });
+
+    it("tells the section's place among the table of contents' entries and its head", () => {
+        const label = mountBar().get(".section-label");
+        expect(label.get(".section-position").text()).toBe("Section 2 of 3");
+        expect(label.get(".section-head").text()).toBe("Décret");
+        expect(label.get(".section-head").attributes("lang")).toBe("fr");
+    });
+
+    it("says nothing until the table of contents is in, or for a section it does not list", () => {
+        expect(mountBar({ tocReady: false }).get(".section-label").text()).toBe("");
+        expect(mountBar({ currentPhiloId: "9 9" }).get(".section-label").text()).toBe("");
+    });
+
+    it("points the contents button at its list only while the list is open", async () => {
+        const wrapper = mountBar();
+        const toggle = wrapper.get("#show-toc");
+        expect(toggle.attributes("aria-controls")).toBeUndefined();
+        await toggle.trigger("click");
+        expect(toggle.attributes("aria-controls")).toBe("toc-content");
+        expect(wrapper.find("#toc-content").exists()).toBe(true);
+    });
+});

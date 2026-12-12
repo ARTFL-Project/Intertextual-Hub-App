@@ -65,6 +65,20 @@ describe("ResultSummary", () => {
         expect(buttons[0].attributes("aria-expanded")).toBe("true");
     });
 
+    it("names each side of a pair in words, in its side's column", async () => {
+        route.query = { source_author: "Rousseau" };
+        const wrapper = mount(ResultSummary, { global: { stubs } });
+        await flushPromises();
+        const card = wrapper.findAll(".reuse-pair")[0];
+        const labels = card.findAll(".pair-citations .side-label");
+        expect(labels.map((label) => label.text())).toEqual(["Earlier", "Later"]);
+        expect(labels[0].element.parentElement.classList).toContain("side-source");
+        expect(labels[1].element.parentElement.classList).toContain("side-target");
+        const citations = card.findAllComponents({ name: "Citations" });
+        expect(citations.map((c) => c.props("direction"))).toEqual(["source", "target"]);
+        expect(citations[0].element.parentElement).toBe(labels[0].element.parentElement);
+    });
+
     it("says no matches, or a failed search, instead of a range and a pager", async () => {
         route.query = { source_author: "Rousseau" };
         const wrapper = mount(ResultSummary, { global: { stubs } });
