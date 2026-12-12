@@ -165,7 +165,10 @@ def search_alignments(**query_params):
         offset = query_params["start"]
         del query_params["start"]
         sql_fields, sql_values = query_builder(query_params)
-        query = f"SELECT {', '.join(FIELD_TYPES.keys())} FROM {ALIGNMENTS_TABLE} WHERE {sql_fields} OFFSET %s LIMIT 50"
+        query = (
+            f"SELECT {', '.join(FIELD_TYPES.keys())} FROM {ALIGNMENTS_TABLE} WHERE {sql_fields} "
+            "ORDER BY source_date, target_date, pairid OFFSET %s LIMIT 50"
+        )
         cursor.execute(query, sql_values + [int(offset)])
         results = []
         for row in cursor:
