@@ -1,0 +1,26 @@
+// text-pair's two sides, for the reader and every passage pair: maroon for the earlier text, Prussian blue for the later
+// one. The -line ink, for borders and rules, is 3:1 or more against white and the paper (1.4.11)
+
+$source-color: rgb(142, 50, 50);
+$source-deep: #6b1a1a;
+$source-tint: #f7ebe8;
+$target-color: #1e5487;
+$target-deep: #143c63;
+$target-tint: #e9f0f6;
+
+@mixin inks($name, $color, $deep, $tint) {
+    --#{$name}: #{$color};
+    --#{$name}-deep: #{$deep};
+    --#{$name}-tint: #{$tint};
+    --#{$name}-wash: #{rgba($color, 0.07)};
+    --#{$name}-line: #{rgba($color, 0.7)};
+}
+
+// Whatever belongs to one side of a pair: its columns, citations, legends, the reader's summary of the other side
+.side-source {
+    @include inks(pair, $source-color, $source-deep, $source-tint);
+}
+
+.side-target {
+    @include inks(pair, $target-color, $target-deep, $target-tint);
+}

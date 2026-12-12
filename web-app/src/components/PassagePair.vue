@@ -1,7 +1,7 @@
 <template>
     <div class="row mb-4 passage-pair" :id="passage.passageid">
         <template v-if="passage.metadata">
-            <div class="col-12 col-md-6 mt-2">
+            <div class="col-12 col-md-6 mt-2 side-source">
                 <h3 class="h6 text-center pb-2">Earlier Use</h3>
                 <p class="pt-3 px-3">
                     <Citations :doc-pair="passage.metadata" direction="source" :philo-db="sourcePhiloDb" />
@@ -10,17 +10,18 @@
                     See {{ seeWhat }} in document
                 </button>
             </div>
-            <div class="col-12 col-md-6 mt-2 pair-target-column">
+            <div class="col-12 col-md-6 mt-2 pair-target-column side-target">
                 <h3 class="h6 text-center pb-2">Later use</h3>
                 <p class="pt-3 px-3">
                     <Citations :doc-pair="passage.metadata" direction="target" :philo-db="targetPhiloDb" />
                 </p>
-                <button type="button" class="btn btn-sm btn-outline-secondary ms-3" @click="goToDocument('target')">
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-3 mb-2" @click="goToDocument('target')">
                     See {{ seeWhat }} in document
                 </button>
             </div>
         </template>
-        <div class="col-12 col-md-6 mb-2 text">
+        <div class="col-12 col-md-6 mb-2 text side-source">
+            <p class="side-label px-3 mb-0">Earlier</p>
             <p class="card-text text-justify px-3 pt-2 mb-4" lang="fr">
                 {{ passage.source_context_before }}
                 <span class="source-passage"
@@ -34,7 +35,8 @@
                 {{ passage.source_context_after }}
             </p>
         </div>
-        <div class="col-12 col-md-6 mb-2 text pair-target-column">
+        <div class="col-12 col-md-6 mb-2 text pair-target-column side-target">
+            <p class="side-label px-3 mb-0">Later</p>
             <p class="card-text text-justify px-3 pt-2 mb-4" lang="fr">
                 {{ passage.target_context_before }}
                 <span class="target-passage"

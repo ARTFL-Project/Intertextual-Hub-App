@@ -1,4 +1,5 @@
 @use "../pl5/theme.module.scss" as theme;
+@use "sides" as *;
 
 // The reading view: PL5's text page (5.2.12's TextNavigation.vue), its book page at a 37em measure, in a column as
 // wide as PL5's (col-12 col-sm-10 offset-sm-1 col-lg-8 offset-lg-2) and no wider than the page
@@ -7,43 +8,24 @@ $measure: 37em;
 $leading: 1.72;
 $page-width: $measure * 1.5 * 1.08;
 
-// text-pair's two sides: maroon for the earlier text, Prussian blue for the later one; its muted ink and rules
-$source-color: rgb(142, 50, 50);
-$source-deep: #6b1a1a;
-$source-tint: #f7ebe8;
-$target-color: #1e5487;
-$target-deep: #143c63;
-$target-tint: #e9f0f6;
+// text-pair's muted ink and rules
 $muted: #6a6058;
 $rule-color: #e4dcd1;
 $well: #f1ebe3;
 
 // The page takes the ink of the side its text is on; without reuses, the Hub's link colour
-// --side-line, for borders and the passage rule, is 3:1 or more against white and the paper (1.4.11)
 .reader {
-    --side: #{theme.$link-color};
-    --side-deep: #{theme.$header-color};
-    --side-tint: #{$source-tint};
-    --side-wash: #{rgba(theme.$link-color, 0.07)};
-    --side-line: #{rgba(theme.$link-color, 0.7)};
+    @include inks(side, theme.$link-color, theme.$header-color, $source-tint);
     --other: #{theme.$link-color};
 }
 
 .reader.text-side-source {
-    --side: #{$source-color};
-    --side-deep: #{$source-deep};
-    --side-tint: #{$source-tint};
-    --side-wash: #{rgba($source-color, 0.07)};
-    --side-line: #{rgba($source-color, 0.7)};
+    @include inks(side, $source-color, $source-deep, $source-tint);
     --other: #{$target-color};
 }
 
 .reader.text-side-target {
-    --side: #{$target-color};
-    --side-deep: #{$target-deep};
-    --side-tint: #{$target-tint};
-    --side-wash: #{rgba($target-color, 0.07)};
-    --side-line: #{rgba($target-color, 0.7)};
+    @include inks(side, $target-color, $target-deep, $target-tint);
     --other: #{$source-color};
 }
 
@@ -372,13 +354,9 @@ $well: #f1ebe3;
 
 .reuse-summary {
     border: 1px solid $rule-color;
-    border-top: 3px solid $source-color;
+    border-top: 3px solid var(--pair);
     border-radius: 3px;
     background-color: #fff;
-}
-
-.reuse-summary.side-target {
-    border-top-color: $target-color;
 }
 
 .summary-header {

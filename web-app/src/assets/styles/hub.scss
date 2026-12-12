@@ -1,4 +1,5 @@
 @use "pl5/theme.module.scss" as theme;
+@use "hub/sides";
 @use "hub/reader";
 
 // PL5's App.vue globals. PL5 sets body text to #000; Bootstrap 5.3's components read the variable.
@@ -741,21 +742,64 @@ footer.footer-bar a:focus-visible {
     font-size: 1rem;
 }
 
-.source-passage,
-.target-passage {
-    color: theme.$passage-color;
+// Each side of a pair in its ink and named in words (1.4.1); its passage marked by a rule and a wash as well; the
+// differences inverted, removed words struck
+
+.side-label {
+    color: var(--pair);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
-// Production's seagreen and maroon; seagreen (4.3:1 on white) darkened to 4.6:1 for 1.4.3
-.removed {
-    color: #2c8553;
+.side-label::before {
+    content: "";
+    display: inline-block;
+    width: 1.5rem;
+    margin-right: 0.5rem;
+    border-top: 3px solid var(--pair);
+    vertical-align: middle;
+}
+
+.passage-pair h3,
+.passage-pair .citation-link {
+    color: var(--pair) !important;
+}
+
+.source-passage,
+.target-passage {
+    color: var(--pair-deep);
+    background-color: var(--pair-wash);
+    box-shadow: 0 1px 0 var(--pair-line);
+}
+
+.passage-pair .btn-outline-secondary {
+    border-color: var(--pair) !important;
+    color: var(--pair) !important;
+}
+
+.passage-pair .btn-outline-secondary:hover {
+    background-color: var(--pair-tint) !important;
+}
+
+.passage-pair .btn-outline-secondary:focus-visible {
+    outline-color: var(--pair) !important;
+}
+
+.removed,
+.added {
+    padding: 0 0.1em;
+    background-color: var(--pair);
+    color: #fff;
     font-weight: 700;
+}
+
+.removed {
     text-decoration: line-through;
 }
 
 .added {
-    color: maroon;
-    font-weight: 700;
     text-decoration: none;
 }
 
