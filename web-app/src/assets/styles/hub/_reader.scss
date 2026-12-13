@@ -585,6 +585,12 @@ $well: #f1ebe3;
     outline-offset: 2px;
 }
 
+// Above its own card, whatever the card's placement
+.passage-marker-button.owns-card {
+    position: relative;
+    z-index: 1041;
+}
+
 .passage-card {
     z-index: 1040;
     max-width: min(550px, calc(100vw - 1rem));

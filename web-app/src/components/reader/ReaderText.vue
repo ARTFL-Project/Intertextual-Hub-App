@@ -67,6 +67,7 @@ const cardEl = ref(null);
 const cardId = `passage-card-${useId()}`;
 const card = reactive({ open: false, n: null, anchor: null });
 let popper = null;
+let resizer = null;
 let hideTimer = null;
 let popovers = [];
 let gallery = null;
@@ -83,6 +84,8 @@ function scrollToElement(el, offset = 150) {
 
 async function showCard(n, anchor) {
     clearTimeout(hideTimer);
+    // Hovered, then pressed: placed again rather than rebuilt, so it never jumps under the pointer
+    if (card.open && card.n === n && card.anchor === anchor) return popper?.update();
     if (card.anchor && card.anchor !== anchor) card.anchor.removeAttribute("aria-describedby");
     markPassage(n);
     card.n = n;
@@ -105,6 +108,19 @@ async function showCard(n, anchor) {
             { name: "fitRoom", enabled: true, phase: "beforeRead", fn: ({ state }) => fitRoom(state, !!margin) },
         ],
     });
+    popper.forceUpdate();
+    ownMarker(n);
+    resizer?.disconnect();
+    if (window.ResizeObserver) {
+        resizer = new ResizeObserver(() => popper?.update());
+        resizer.observe(cardEl.value);
+    }
+}
+
+// The passage's own marker stays above its card, so a press on it always reaches it
+function ownMarker(n) {
+    for (const el of textRoot.value?.querySelectorAll(".owns-card") || []) el.classList.remove("owns-card");
+    if (n != null) textRoot.value?.querySelector(`.passage-marker[n="${n}"] .passage-marker-button`)?.classList.add("owns-card");
 }
 
 // No taller than the window beside the page, or than the larger room above or below the passage: the card scrolls
@@ -147,6 +163,9 @@ function hideCard() {
     markPassage(null);
     card.anchor?.removeAttribute("aria-describedby");
     card.open = false;
+    resizer?.disconnect();
+    resizer = null;
+    ownMarker(null);
     popper?.destroy();
     popper = null;
 }
