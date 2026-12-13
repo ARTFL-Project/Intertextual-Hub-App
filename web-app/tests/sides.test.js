@@ -40,10 +40,10 @@ describe("each side of a passage pair", () => {
 });
 
 describe("the text reuse form", () => {
-    it("keeps its Source and Target legends, each column marked with its side", () => {
+    it("names its columns Earlier text and Later text, each marked with its side", () => {
         const wrapper = mount(SimilarPassageForm, { global: { stubs: { DateField: true } } });
         const legends = wrapper.findAll("legend");
-        expect(legends.map((l) => l.text())).toEqual(["Source", "Target"]);
+        expect(legends.map((l) => l.text())).toEqual(["Earlier text", "Later text"]);
         expect(legends[0].element.closest(".side-source")).not.toBeNull();
         expect(legends[1].element.closest(".side-target")).not.toBeNull();
         expect(legends[1].element.closest(".reuse-target-column")).not.toBeNull();

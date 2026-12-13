@@ -10,7 +10,7 @@
                         :class="[`side-${direction}`, { 'reuse-target-column': direction == 'target' }]"
                     >
                         <fieldset>
-                            <legend class="h6 text-center pb-2 reuse-legend">{{ direction == "source" ? "Source" : "Target" }}</legend>
+                            <legend class="h6 text-center pb-2 reuse-legend">{{ direction == "source" ? "Earlier text" : "Later text" }}</legend>
                             <div class="input-group mb-3" v-for="field in metadataFields[direction]" :key="field.value">
                                 <label class="input-group-text" :for="`reuse-${field.value}`">{{ field.label }}</label>
                                 <input
