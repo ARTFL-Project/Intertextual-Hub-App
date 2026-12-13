@@ -33,7 +33,7 @@ describe("each side of a passage pair", () => {
     it("takes its side's class on the citation columns too", () => {
         const wrapper = mountPair({ source_title: "A", target_title: "B" });
         const headings = wrapper.findAll("h3");
-        expect(headings.map((h) => h.text())).toEqual(["Earlier Use", "Later use"]);
+        expect(headings.map((h) => h.text())).toEqual(["Earlier use", "Later use"]);
         expect(headings[0].element.parentElement.classList).toContain("side-source");
         expect(headings[1].element.parentElement.classList).toContain("side-target");
     });

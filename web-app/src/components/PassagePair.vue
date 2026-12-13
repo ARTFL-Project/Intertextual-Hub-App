@@ -2,7 +2,7 @@
     <div class="row mb-4 passage-pair" :id="passage.passageid">
         <template v-if="passage.metadata">
             <div class="col-12 col-md-6 mt-2 side-source">
-                <h3 class="h6 text-center pb-2">Earlier Use</h3>
+                <h3 class="h6 text-center pb-2">Earlier use</h3>
                 <p class="pt-3 px-3">
                     <Citations :doc-pair="passage.metadata" direction="source" :philo-db="sourcePhiloDb" />
                 </p>
