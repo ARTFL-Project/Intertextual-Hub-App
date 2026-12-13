@@ -40,9 +40,9 @@
                                 <li v-for="other in otherTexts" :key="other.key">
                                     <div class="summary-row">
                                         <p class="summary-citation" lang="fr">
-                                            <template v-if="other.author">{{ other.author }}<span class="separator" aria-hidden="true">&#9679;</span></template
+                                            <template v-if="other.author">{{ other.author }}<CitationSeparator :after="other.author" /></template
                                             ><i>{{ other.title }}</i
-                                            ><template v-if="other.year"><span class="separator" aria-hidden="true">&#9679;</span>{{ other.year }}</template>
+                                            ><template v-if="other.year"><CitationSeparator :after="other.title" />{{ other.year }}</template>
                                         </p>
                                         <span class="summary-gap" v-if="other.gap">{{ other.gap }}</span>
                                     </div>
@@ -76,6 +76,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import Citations from "@/components/Citations.vue";
+import CitationSeparator from "@/components/CitationSeparator.vue";
 import ProgressSpinner from "@/components/ProgressSpinner.vue";
 import TabSet from "@/components/TabSet.vue";
 

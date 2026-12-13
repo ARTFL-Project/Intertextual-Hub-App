@@ -5,7 +5,7 @@
                 {{ doc.metadata[citation.field] || "Unnamed section" }}
             </router-link>
             <span v-else lang="fr">{{ doc.metadata[citation.field] }}</span>
-            <span class="separator" v-if="index != citations.length - 1" aria-hidden="true">&#9679;</span>
+            <CitationSeparator v-if="index != citations.length - 1" :after="doc.metadata[citation.field]" />
         </span>
         <br />
         <a v-if="doc.philo_type || doc.metadata.philo_type" :href="fullTextLink(philoDb, doc.metadata)" target="_blank" rel="noopener">Navigate to full text</a>
@@ -15,6 +15,7 @@
 <script setup>
 import { computed, inject } from "vue";
 import { documentLink, fullTextLink } from "@/utils.js";
+import CitationSeparator from "./CitationSeparator.vue";
 
 const props = defineProps({
     doc: { type: Object, required: true },

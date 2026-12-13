@@ -15,7 +15,7 @@
                 </li>
             </PopoverMenu>
             <span v-else lang="fr">{{ part.field }}</span>
-            <span class="separator" v-if="part.separator" aria-hidden="true">&#9679;</span>
+            <CitationSeparator v-if="part.separator" :after="part.field" />
         </span>
     </span>
 </template>
@@ -23,6 +23,7 @@
 <script setup>
 import { computed } from "vue";
 import { citationParts, readLink, topicLink } from "@/utils.js";
+import CitationSeparator from "./CitationSeparator.vue";
 import PopoverMenu from "./PopoverMenu.vue";
 
 const props = defineProps({

@@ -25,6 +25,13 @@ const modelData = {
 };
 const global = { plugins: [router], provide: { modelData } };
 
+// The text a screen reader reads: no aria-hidden parts, spaces normalised
+function spoken(wrapper) {
+    const copy = wrapper.element.cloneNode(true);
+    copy.querySelectorAll("[aria-hidden=true]").forEach((el) => el.remove());
+    return copy.textContent.replace(/\s+/g, " ").trim();
+}
+
 describe("Citations", () => {
     it("links the title to the document's topics and the full text to PhiloLogic", () => {
         const doc = { doc_id: "5", philo_type: "doc", metadata: { philo_type: "doc", philo_doc_id: "22357", author: "Anon", title: "Adresse" } };
@@ -34,7 +41,8 @@ describe("Citations", () => {
         expect(links[0].text()).toBe("Adresse");
         expect(links[1].text()).toBe("Navigate to full text");
         expect(links[1].attributes("href")).toBe("/philologic/frc/navigate/22357/table-of-contents/");
-        expect(wrapper.find(".separator").attributes("aria-hidden")).toBe("true");
+        expect(wrapper.find(".separator [aria-hidden]").text()).toBe("●");
+        expect(spoken(wrapper.get(".citation"))).toMatch(/^Anon, Adresse/);
     });
 
     it("links the full text of a listed document, whose type is in its metadata only (as the API sends lists)", () => {

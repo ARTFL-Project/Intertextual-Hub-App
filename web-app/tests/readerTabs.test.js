@@ -1,6 +1,7 @@
 import { mount, RouterLinkStub } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import ReaderTabs from "../src/components/reader/ReaderTabs.vue";
+import { spoken } from "./spoken.js";
 
 // Groups of passages in the order of the text; each other text cites passages by id, some of them twice
 const groups = [[{ passageid: "a1" }, { passageid: "a2" }], [{ passageid: "b1" }], [{ passageid: "c1" }, { passageid: "c2" }]];
@@ -62,11 +63,10 @@ describe("the summary of reused passages", () => {
         expect(later.get("#reuse-summary-heading").text()).toBe("3 passages reused in 1 later text");
     });
 
-    it("shows the author only when there is one", () => {
-        const citations = mountTabs().findAll(".summary-citation").map((p) => p.text());
-        expect(citations[0]).toBe("Rousseau●Contrat social●1762");
-        expect(citations[1]).toBe("Anonymous pamphlet●1790");
-        expect(citations[2]).toBe("Marat●L'Ami du peuple");
+    it("shows the author only when there is one, the parts apart for a screen reader too", () => {
+        const citations = mountTabs().findAll(".summary-citation");
+        expect(citations.map((p) => p.findAll("[aria-hidden=true]").length)).toEqual([2, 1, 1]);
+        expect(citations.map(spoken)).toEqual(["Rousseau, Contrat social, 1762", "Anonymous pamphlet, 1790", "Marat, L'Ami du peuple"]);
     });
 
     it("lists 24 chips and the rest behind a disclosure button", async () => {
