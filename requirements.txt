@@ -57,9 +57,14 @@
 #                              no fix. Same encode/decode signatures; tokens are standard HS256
 #                              JWTs either way, so sessions issued before the switch stay valid.
 #   gunicorn 23.0.0            its lifecycle (start, HUP, respawn, heartbeat, TERM) was tested
-#                              with uvicorn 0.12.1's worker. uvicorn is 0.12.1 still.
+#                              with uvicorn 0.12.1's worker, and again with 0.13.3's on 2026-12-21.
+#   uvicorn 0.13.3             the oldest release uv 0.14 accepts. 0.12.1-0.13.2 and 0.14.0 declare
+#                              python-dotenv (>=0.13.*), a specifier uv 0.14 refuses as invalid, and
+#                              the 2026-12-20 weekly build failed on it. Same resolved set otherwise.
+#                              0.13.3's worker resets gunicorn's signals to their defaults, so a
+#                              SIGUSR1 (log reopen) would end a worker; nothing here sends one.
 #   uvloop 0.21.0              0.22 no longer creates an event loop implicitly, and uvicorn
-#                              0.12.1's worker relies on that: every worker dies at start with
+#                              0.13.3's worker relies on that: every worker dies at start with
 #                              "There is no current event loop". Moving uvloop means moving uvicorn.
 
 annotated-doc==0.0.5
@@ -112,7 +117,7 @@ typing-extensions==4.16.0
 typing-inspection==0.4.4
 unidecode==1.4.0
 urllib3==2.8.0
-uvicorn==0.12.1
+uvicorn==0.13.3
 uvloop==0.21.0
 wasabi==0.10.1
 wrapt==2.4.1
